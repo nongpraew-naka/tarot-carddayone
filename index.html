@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ดูดวงไพ่ทาโร่ประจำวัน | Celestial Daily Tarot</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cinzel for mystical English headers, Prompt for clean Thai text -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                        serif: ['Cinzel', 'serif'],
+                    },
+                    colors: {
+                        mystic: {
+                            950: '#070514',
+                            900: '#0f0a28',
+                            800: '#1a1242',
+                            700: '#291c63',
+                            gold: '#f5d061',
+                            goldDark: '#b8860b',
+                            goldLight: '#fff3b8',
+                            purple: '#9d4edd'
+                        }
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'pulse-glow': 'pulseGlow 3s infinite',
+                        'spin-slow': 'spin 25s linear infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        pulseGlow: {
+                            '0%, 100%': { boxShadow: '0 0 15px rgba(245, 208, 97, 0.3)' },
+                            '50%': { boxShadow: '0 0 30px rgba(245, 208, 97, 0.7)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Mystical Styles & 3D Card Flip */
+        body {
+            background: radial-gradient(ellipse at top, #1d1347 0%, #0b071e 60%, #05030d 100%);
+            color: #f3f0ff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Starfield Canvas */
+        #starfield {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Gold Gradient Text */
+        .text-gold-gradient {
+            background: linear-gradient(to right, #d4af37, #fff3b8, #f5d061, #b8860b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Gold Border Glow */
+        .gold-border {
+            border: 1px solid rgba(245, 208, 97, 0.4);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), inset 0 0 15px rgba(245, 208, 97, 0.1);
+        }
+
+        .gold-border-hover:hover {
+            border-color: rgba(245, 208, 97, 0.9);
+            box-shadow: 0 0 25px rgba(245, 208, 97, 0.5), inset 0 0 15px rgba(245, 208, 97, 0.2);
+        }
+
+        /* Card Back Pattern (CSS Art) */
+        .tarot-card-back {
+            background-color: #130c33;
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(245, 208, 97, 0.15) 0%, transparent 60%),
+                repeating-linear-gradient(45deg, rgba(245, 208, 97, 0.05) 0px, rgba(245, 208, 97, 0.05) 2px, transparent 2px, transparent 8px),
+                repeating-linear-gradient(-45deg, rgba(245, 208, 97, 0.05) 0px, rgba(245, 208, 97, 0.05) 2px, transparent 2px, transparent 8px);
+            border: 2px solid #d4af37;
+            position: relative;
+        }
+
+        .tarot-card-back::before {
+            content: '';
+            position: absolute;
+            inset: 6px;
+            border: 1px solid rgba(245, 208, 97, 0.5);
+            border-radius: 0.5rem;
+            pointer-events: none;
+        }
+
+        /* 3D Flip Mechanics */
+        .perspective-1000 {
+            perspective: 1200px;
+        }
+
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-style: preserve-3d;
+        }
+
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 0.75rem;
+        }
+
+        .flip-card-front {
+            transform: rotateY(180deg);
+            background: linear-gradient(160deg, #1f164b 0%, #0e0924 100%);
+            border: 2px solid #f5d061;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7), 0 0 20px rgba(245, 208, 97, 0.25);
+        }
+
+        /* Deck Card Selection Animation */
+        .deck-card {
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .deck-card:hover:not(.selected) {
+            transform: translateY(-14px) scale(1.04);
+            box-shadow: 0 12px 24px rgba(245, 208, 97, 0.45);
+            border-color: #fff3b8;
+            z-index: 20;
+        }
+        .deck-card.selected {
+            transform: translateY(-20px) scale(1.06);
+            box-shadow: 0 0 30px rgba(245, 208, 97, 0.9);
+            border-color: #fff3b8;
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #070514;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #291c63;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #d4af37;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-mystic-gold selection:text-mystic-950">
+
+    <!-- Background Animated Stars -->
+    <canvas id="starfield"></canvas>
+
+    <!-- Main Container -->
+    <div class="relative z-10 max-w-6xl mx-auto px-4 py-6 sm:py-10 flex flex-col min-h-screen">
+        
+        <!-- Header -->
+        <header class="text-center mb-8 sm:mb-10">
+            <div class="inline-flex items-center justify-center gap-2 px-4 py-1.5 rounded-full bg-mystic-800/70 border border-mystic-gold/30 text-mystic-gold text-xs sm:text-sm tracking-widest uppercase mb-3 backdrop-blur-sm">
+                <span>✦</span>
+                <span class="font-serif">Celestial Oracle</span>
+                <span>✦</span>
+            </div>
+            <h1 class="text-3xl sm:text-5xl font-bold text-gold-gradient tracking-wide drop-shadow-lg mb-2">
+                ดูดวงไพ่ทาโร่ประจำวัน
+            </h1>
+            <p class="text-purple-200/80 text-sm sm:text-base font-light max-w-xl mx-auto">
+                เปิดรับข้อความจากจักรวาลและพลังงานแห่งดวงดาว เพื่อเป็นเข็มทิศนำทางชีวิตของคุณในวันนี้
+            </p>
+        </header>
+
+        <!-- VIEW 1: HOME / MODE SELECTION -->
+        <main id="view-home" class="flex-grow flex flex-col items-center justify-center transition-opacity duration-500">
+            <div class="w-full max-w-3xl bg-mystic-900/70 backdrop-blur-md rounded-2xl p-6 sm:p-10 gold-border text-center relative overflow-hidden">
+                <!-- Decorative Celestial Circle -->
+                <div class="absolute -top-24 -right-24 w-48 h-48 rounded-full border border-mystic-gold/10 animate-spin-slow pointer-events-none"></div>
+                <div class="absolute -bottom-24 -left-24 w-48 h-48 rounded-full border border-mystic-gold/10 animate-spin-slow pointer-events-none"></div>
+
+                <div class="w-16 h-16 mx-auto mb-5 rounded-full bg-mystic-800 border border-mystic-gold/50 flex items-center justify-center shadow-[0_0_20px_rgba(245,208,97,0.3)] animate-float">
+                    <svg class="w-8 h-8 text-mystic-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M12 2L14.8 8.8L22 9.6L16.5 14.4L18.2 21.5L12 17.7L5.8 21.5L7.5 14.4L2 9.6L9.2 8.8L12 2Z" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+
+                <h2 class="text-xl sm:text-2xl font-semibold text-mystic-goldLight mb-3">
+                    ตั้งสมาธิและอธิษฐานจิตก่อนเลือกไพ่
+                </h2>
+                <p class="text-purple-200/90 text-sm sm:text-base leading-relaxed mb-8 max-w-xl mx-auto font-light">
+                    หลับตาลงสักครู่ สูดลมหายใจเข้าลึกๆ ปล่อยวางความกังวล แล้วนึกถึงคำถามหรือเรื่องราวที่คุณอยากรู้คำตอบในวันนี้ จากนั้นเลือกรูปแบบการเปิดไพ่ที่ต้องการ
+                </p>
+
+                <!-- Mode Selection Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 max-w-2xl mx-auto">
+                    <!-- 1 Card Mode -->
+                    <button onclick="startReading(1)" class="group text-left p-6 rounded-xl bg-mystic-800/80 gold-border gold-border-hover transition-all duration-300 flex flex-col justify-between relative overflow-hidden">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="px-3 py-1 rounded-full bg-mystic-950/60 text-mystic-gold text-xs font-medium border border-mystic-gold/30">
+                                รวดเร็ว & ชัดเจน
+                            </span>
+                            <div class="w-8 h-11 rounded border border-mystic-gold/70 bg-mystic-900 flex items-center justify-center text-mystic-gold text-xs group-hover:scale-110 transition-transform">
+                                ✦
+                            </div>
+                        </div>
+                        <div>
+                            <h3 class="text-lg sm:text-xl font-bold text-white group-hover:text-mystic-gold transition-colors mb-1">
+                                เปิดไพ่ 1 ใบ (Daily Card)
+                            </h3>
+                            <p class="text-xs sm:text-sm text-purple-200/75 font-light">
+                                ดูพลังงานภาพรวมประจำวัน คำตอบสั้นๆ ตรงประเด็น หรือคำแนะนำเร่งด่วนสำหรับสิ่งที่กำลังคิดอยู่
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-purple-500/20 flex items-center text-mystic-gold text-sm font-medium">
+                            <span>เริ่มเลือกไพ่ 1 ใบ</span>
+                            <svg class="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                        </div>
+                    </button>
+
+                    <!-- 3 Cards Mode -->
+                    <button onclick="startReading(3)" class="group text-left p-6 rounded-xl bg-mystic-800/80 gold-border gold-border-hover transition-all duration-300 flex flex-col justify-between relative overflow-hidden">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="px-3 py-1 rounded-full bg-mystic-950/60 text-mystic-gold text-xs font-medium border border-mystic-gold/30">
+                                เจาะลึก 3 มิติ
+                            </span>
+                            <div class="flex -space-x-2">
+                                <div class="w-7 h-10 rounded border border-mystic-gold/70 bg-mystic-900 flex items-center justify-center text-mystic-gold text-[10px] -rotate-12 group-hover:-rotate-12 transition-transform">✦</div>
+                                <div class="w-7 h-10 rounded border border-mystic-gold/70 bg-mystic-900 flex items-center justify-center text-mystic-gold text-[10px] z-10 group-hover:-translate-y-1 transition-transform">✦</div>
+                                <div class="w-7 h-10 rounded border border-mystic-gold/70 bg-mystic-900 flex items-center justify-center text-mystic-gold text-[10px] rotate-12 group-hover:rotate-12 transition-transform">✦</div>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 class="text-lg sm:text-xl font-bold text-white group-hover:text-mystic-gold transition-colors mb-1">
+                                เปิดไพ่ 3 ใบ (3-Card Spread)
+                            </h3>
+                            <p class="text-xs sm:text-sm text-purple-200/75 font-light">
+                                เจาะลึกเรื่องราวอย่างละเอียด แบ่งตาม <span class="text-mystic-goldLight">อดีต • ปัจจุบัน • อนาคต</span> (หรือ การงาน • การเงิน • ความรัก)
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-purple-500/20 flex items-center text-mystic-gold text-sm font-medium">
+                            <span>เริ่มเลือกไพ่ 3 ใบ</span>
+                            <svg class="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- Optional Sub-mode selector for 3 cards -->
+                <div class="mt-6 pt-5 border-t border-purple-500/20 flex flex-col sm:flex-row items-center justify-center gap-3 text-xs sm:text-sm text-purple-200/80">
+                    <span>รูปแบบตำแหน่งไพ่ 3 ใบ:</span>
+                    <div class="inline-flex rounded-lg bg-mystic-950/80 p-1 border border-mystic-gold/30">
+                        <button id="spread-type-time" onclick="setSpreadType('time')" class="px-3 py-1.5 rounded-md bg-mystic-gold text-mystic-950 font-semibold transition-all">
+                            อดีต - ปัจจุบัน - อนาคต
+                        </button>
+                        <button id="spread-type-life" onclick="setSpreadType('life')" class="px-3 py-1.5 rounded-md text-purple-200 hover:text-white transition-all">
+                            การงาน - การเงิน - ความรัก
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- VIEW 2: DECK SELECTION -->
+        <section id="view-deck" class="hidden flex-grow flex flex-col items-center">
+            <div class="w-full max-w-4xl flex flex-col sm:flex-row items-center justify-between gap-4 bg-mystic-900/80 backdrop-blur-md px-6 py-4 rounded-2xl gold-border mb-6">
+                <div>
+                    <h2 id="deck-instruction" class="text-lg sm:text-xl font-bold text-mystic-gold">
+                        กรุณาเลือกไพ่ 1 ใบ ที่ดึงดูดใจคุณมากที่สุด
+                    </h2>
+                    <p class="text-xs sm:text-sm text-purple-200/80">
+                        ใช้สัญชาตญาณของคุณ แตะที่ไพ่ใบที่รู้สึกเชื่อมโยงด้วย
+                    </p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="px-4 py-2 rounded-xl bg-mystic-950 border border-mystic-gold/40 text-sm font-medium">
+                        เลือกแล้ว: <span id="selected-count" class="text-mystic-gold font-bold text-base">0</span> / <span id="target-count">1</span>
+                    </div>
+                    <button onclick="resetToHome()" class="px-3 py-2 rounded-xl bg-mystic-800 hover:bg-mystic-700 text-purple-200 text-xs sm:text-sm border border-purple-400/20 transition-colors">
+                        เปลี่ยนโหมด
+                    </button>
+                </div>
+            </div>
+
+            <!-- Selected Slots Preview -->
+            <div id="selected-slots" class="flex justify-center gap-4 sm:gap-6 mb-8 min-h-[110px] sm:min-h-[130px]">
+                <!-- Slots generated dynamically -->
+            </div>
+
+            <!-- Interactive Deck Grid (22 Major Arcana Cards) -->
+            <div id="deck-grid" class="w-full max-w-5xl grid grid-cols-4 sm:grid-cols-6 md:grid-cols-11 gap-2.5 sm:gap-3.5 px-2 pb-10">
+                <!-- 22 Cards generated by JS -->
+            </div>
+        </section>
+
+        <!-- VIEW 3: REVEAL & READING RESULTS -->
+        <section id="view-result" class="hidden flex-grow flex flex-col items-center">
+            
+            <!-- Top Action Bar -->
+            <div class="w-full max-w-5xl flex flex-wrap items-center justify-between gap-3 mb-6">
+                <button onclick="resetToHome()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-mystic-800/90 hover:bg-mystic-700 text-mystic-goldLight text-sm font-medium border border-mystic-gold/30 transition-all">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                    <span>สับไพ่และดูดวงอีกครั้ง</span>
+                </button>
+
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button id="btn-reveal-all" onclick="revealAllCards()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-mystic-950 font-bold text-sm shadow-lg shadow-amber-500/20 transition-all">
+                        ✨ เปิดไพ่ทั้งหมด
+                    </button>
+                    <button id="btn-copy" onclick="copyReading()" class="hidden inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-mystic-800 hover:bg-mystic-700 text-mystic-gold text-sm font-medium border border-mystic-gold/50 transition-all">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+                        <span>คัดลอกคำทำนาย</span>
+                    </button>
+                </div>
+            </div>
+
+            <p id="reveal-hint" class="text-mystic-goldLight text-sm sm:text-base mb-6 animate-pulse text-center">
+                ✦ แตะที่ไพ่แต่ละใบเพื่อเปิดเผยคำทำนาย หรือกดปุ่ม "เปิดไพ่ทั้งหมด" ✦
+            </p>
+
+            <!-- Cards Display Area -->
+            <div id="cards-display" class="w-full max-w-5xl grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 justify-items-center mb-10">
+                <!-- Flip cards injected here -->
+            </div>
+
+            <!-- Detailed Reading Interpretation Container -->
+            <div id="reading-details" class="w-full max-w-4xl space-y-6 pb-12">
+                <!-- Detailed interpretations appear as cards are flipped -->
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="mt-auto pt-8 pb-4 text-center text-xs text-purple-300/50 border-t border-purple-500/10">
+            <p>✦ Celestial Daily Tarot — ไพ่ทาโร่เป็นเพียงเข็มทิศสะท้อนพลังงานและแนวทาง การตัดสินใจและลงมือทำคือพลังที่แท้จริงของคุณ ✦</p>
+        </footer>
+    </div>
+
+    <!-- Custom Toast Notification (No alert()) -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-full bg-mystic-800 border border-mystic-gold text-mystic-goldLight text-sm font-medium shadow-2xl opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2">
+        <span>✨</span>
+        <span id="toast-message">คัดลอกคำทำนายเรียบร้อยแล้ว!</span>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. TAROT DATABASE (All 22 Major Arcana with Custom SVG Art & Thai Meanings)
+         * ============================================================================
+         */
+        const TAROT_CARDS = [
+            {
+                id: 0,
+                numeral: "0",
+                en: "The Fool",
+                th: "เดอะ ฟูล (ผู้เริ่มต้นการเดินทาง)",
+                element: "ธาตุลม • ดาวยูเรนัส",
+                svg: `<circle cx="50" cy="24" r="9" fill="#f5d061" opacity="0.9"/>
+                      <path d="M20 82 L45 48 L62 68 L80 38" stroke="#f5d061" stroke-width="2" fill="none"/>
+                      <circle cx="48" cy="36" r="4" fill="#fff3b8"/>
+                      <path d="M48 40 L48 56 M48 45 L40 52 M48 45 L56 42 M48 56 L43 68 M48 56 L53 68" stroke="#fff3b8" stroke-width="2" stroke-linecap="round"/>
+                      <path d="M35 28 Q42 22 45 28" stroke="#f5d061" stroke-width="1.5" fill="none"/>`,
+                upright: {
+                    overview: "จุดเริ่มต้นใหม่ที่น่าตื่นเต้น การผจญภัยครั้งใหม่กำลังเปิดประตูต้อนรับคุณ วันนี้เหมาะกับการเปิดใจรับสิ่งใหม่ๆ ปล่อยวางความกลัวในอดีต และก้าวเดินไปด้วยความบริสุทธิ์ใจและมองโลกในแง่ดี",
+                    work: "มีโอกาสได้รับโปรเจกต์ใหม่ เริ่มงานใหม่ หรือไอเดียสร้างสรรค์ที่แหวกแนว อย่ากลัวที่จะลองทำสิ่งที่ไม่เคยทำมาก่อน ความกระตือรือร้นจะนำพาโอกาสดีๆ มาให้",
+                    finance: "การเงินหมุนเวียนคล่องตัว อาจมีการใช้จ่ายไปกับการเดินทาง การเรียนรู้ หรือซื้อความสุขให้ตัวเอง ควรวางแผนสำรองไว้บ้างแต่อย่ากังวลจนเกินไป",
+                    love: "คนโสดมีเกณฑ์พบรักแบบไม่คาดฝันหรือเจอคนที่ทำให้หัวใจพองโต ส่วนคนมีคู่บรรยากาศจะสดใสเหมือนเริ่มจีบกันใหม่ ได้ทำกิจกรรมสนุกๆ ร่วมกัน",
+                    advice: "จงเชื่อมั่นในสัญชาตญาณและกล้าก้าวออกจาก Comfort Zone จักรวาลกำลังสนับสนุนก้าวแรกของคุณ"
+                },
+                reversed: {
+                    overview: "ช่วงนี้อาจมีความประมาท รีบร้อนตัดสินใจโดยไม่ไตร่ตรองให้รอบคอบ หรือกำลังลังเลไม่กล้าก้าวไปข้างหน้าเพราะกลัวความผิดพลาด",
+                    work: "ระวังความผิดพลาดจากความสะเพร่า หรือการรับปากทำงานโดยไม่ได้ดูรายละเอียด ควรตรวจสอบเอกสารและแผนงานให้ถี่ถ้วนก่อนลงมือทำ",
+                    finance: "ระวังการใช้จ่ายตามอารมณ์หรือการลงทุนที่มีความเสี่ยงสูงโดยขาดข้อมูล ช่วงนี้ควรงดการให้ยืมเงินหรือสร้างหนี้สินเพิ่ม",
+                    love: "ความสัมพันธ์อาจขาดความชัดเจนหรือดูไม่จริงจัง คนโสดระวังเจอคนเข้ามาเล่นๆ ส่วนคนมีคู่อาจละเลยความรู้สึกของอีกฝ่ายเพราะความเอาแต่ใจ",
+                    advice: "ชะลอฝีเท้าลงสักนิด ทบทวนทางเดินให้มั่นคงก่อนกระโดดลงไปในสถานการณ์ใหม่"
+                }
+            },
+            {
+                id: 1,
+                numeral: "I",
+                en: "The Magician",
+                th: "เดอะ เมจิกเชียน (นักมายากลผู้สร้างสรรค์)",
+                element: "ธาตุลม • ดาวพุธ",
+                svg: `<path d="M40 20 C45 14, 55 26, 60 20 C55 14, 45 26, 40 20 Z" stroke="#f5d061" stroke-width="2" fill="none"/>
+                      <line x1="50" y1="30" x2="50" y2="75" stroke="#fff3b8" stroke-width="2"/>
+                      <circle cx="50" cy="30" r="3" fill="#f5d061"/>
+                      <polygon points="30,45 34,53 26,53" stroke="#f5d061" stroke-width="1.5" fill="none"/>
+                      <circle cx="70" cy="49" r="4" stroke="#f5d061" stroke-width="1.5" fill="none"/>
+                      <rect x="27" y="65" width="7" height="7" stroke="#f5d061" stroke-width="1.5" fill="none"/>
+                      <line x1="66" y1="65" x2="74" y2="73" stroke="#f5d061" stroke-width="1.5"/><line x1="74" y1="65" x2="66" y2="73" stroke="#f5d061" stroke-width="1.5"/>`,
+                upright: {
+                    overview: "คุณมีศักยภาพ เครื่องมือ และความสามารถครบถ้วนที่จะเนรมิตความสำเร็จให้เกิดขึ้นจริง วันนี้เป็นวันแห่งการลงมือทำ การสื่อสารที่ทรงพลัง และไหวพริบที่เฉียบแหลม",
+                    work: "โดดเด่นมากในเรื่องการเจรจา การนำเสนอ และการใช้ทักษะเฉพาะตัว คุณสามารถแก้ไขปัญหาเฉพาะหน้าได้อย่างยอดเยี่ยม และมีโอกาสสร้างผลงานที่โดดเด่น",
+                    finance: "มีช่องทางสร้างรายได้ใหม่ๆ จากความสามารถและไอเดียของตัวเอง การเงินคล่องตัว สามารถบริหารจัดการได้อย่างชาญฉลาด",
+                    love: "เสน่ห์แรงเป็นพิเศษ มีแรงดึงดูดสูง คนโสดจะมีคนเข้ามาพูดคุยถูกคอ ส่วนคนมีคู่การสื่อสารจะเข้าใจกันดี สามารถปรับความเข้าใจและวางแผนอนาคตร่วมกันได้",
+                    advice: "เปลี่ยนความคิดให้เป็นการกระทำทันที เพราะพลังแห่งการสร้างสรรค์อยู่ในมือคุณแล้ว"
+                },
+                reversed: {
+                    overview: "ระวังการสื่อสารที่คลาดเคลื่อน การใช้ความสามารถไปในทางที่ผิด หรือความรู้สึกไม่มั่นใจในศักยภาพของตัวเอง ทำให้พลาดโอกาสสำคัญ",
+                    work: "ระวังคนไม่จริงใจในที่ทำงาน หรือการสื่อสารที่ทำให้เกิดความเข้าใจผิด งานที่วางแผนไว้อาจติดขัดเพราะขาดการประสานงานที่ดี",
+                    finance: "ระวังถูกหลอกลวง หรือเสียเงินเพราะความเชื่อใจคนง่าย ควรตรวจสอบข้อมูลทางการเงินให้รอบคอบก่อนตัดสินใจ",
+                    love: "ระวังคำพูดที่อาจบิดเบือนหรือความไม่จริงใจในความสัมพันธ์ ควรเปิดใจพูดคุยกันตรงๆ แทนการเก็บงำความรู้สึก",
+                    advice: "ซื่อสัตย์ต่อความรู้สึกของตัวเองและผู้อื่น แล้วพลังงานที่ติดขัดจะคลี่คลาย"
+                }
+            },
+            {
+                id: 2,
+                numeral: "II",
+                en: "The High Priestess",
+                th: "เดอะ ไฮ พรีสเทส (ราชินีพระจันทร์)",
+                element: "ธาตุน้ำ • ดวงจันทร์",
+                svg: `<path d="M50 18 A14 14 0 1 0 62 36 A11 11 0 1 1 50 18 Z" fill="#f5d061"/>
+                      <rect x="26" y="25" width="6" height="55" stroke="#f5d061" stroke-width="1.5" fill="none"/>
+                      <rect x="68" y="25" width="6" height="55" stroke="#f5d061" stroke-width="1.5" fill="none"/>
+                      <circle cx="50" cy="54" r="10" stroke="#fff3b8" stroke-width="1.5" fill="none"/>
+                      <circle cx="50" cy="54" r="3" fill="#f5d061"/>`,
+                upright: {
+                    overview: "วันแห่งสัญชาตญาณ ปัญญาภายใน และความสงบนิ่ง คำตอบที่คุณตามหาไม่ได้อยู่ภายนอก แต่อยู่ในเสียงกระซิบของหัวใจคุณเอง จงสังเกตลางสังหรณ์และความฝัน",
+                    work: "เหมาะกับการทำงานเบื้องหลัง การวางแผน การวิจัย หรืองานที่ต้องใช้ความคิดสร้างสรรค์และศิลปะ อย่าเพิ่งรีบเปิดเผยแผนการทั้งหมดให้ใครรู้",
+                    finance: "การเงินอยู่ในเกณฑ์ทรงตัว เน้นการเก็บออมและวางแผนระยะยาวมากกว่าการเสี่ยงโชค ใช้สัญชาตญาณในการคัดกรองโอกาสทางการเงิน",
+                    love: "ความสัมพันธ์มีความลึกซึ้งทางจิตใจ คนโสดอาจมีคนแอบชอบอยู่เงียบๆ หรือยังไม่พร้อมเปิดเผยตัว ส่วนคนมีคู่เข้าใจกันได้โดยไม่ต้องพูดอะไรมาก",
+                    advice: "ทำจิตใจให้สงบ ฟังเสียงภายในใจตัวเอง แล้วความจริงจะปรากฏขึ้นอย่างชัดเจน"
+                },
+                reversed: {
+                    overview: "คุณอาจกำลังเพิกเฉยต่อสัญชาตญาณของตัวเอง ปล่อยให้อารมณ์แปรปรวนหรือเสียงรบกวนจากคนรอบข้างเข้ามาบดบังความจริง",
+                    work: "ระวังความลับรั่วไหล หรือข้อมูลที่ไม่ชัดเจนทำให้ตัดสินใจผิดพลาด อย่าเพิ่งเชื่อข่าวลือในที่ทำงาน",
+                    finance: "มีรายจ่ายแอบแฝงหรือเรื่องที่ไม่ได้คาดคิด ควรตรวจสอบบัญชีรายรับรายจ่ายอย่างละเอียด",
+                    love: "ความคลุมเครือ ไม่ชัดเจน หรือการเก็บความลับต่อกันอาจสร้างระยะห่างในความสัมพันธ์ ควรเปิดใจคุยกันอย่างสงบ",
+                    advice: "ถอยออกมาจากความวุ่นวายสักพัก เพื่อกลับมาเชื่อมต่อกับสติและเหตุผลของคุณ"
+                }
+            },
+            {
+                id: 3,
+                numeral: "III",
+                en: "The Empress",
+                th: "เดอะ เอ็มเพรส (จักรพรรดินีแห่งความอุดมสมบูรณ์)",
+                element: "ธาตุดิน • ดาวศุกร์",
+                svg: `<path d="M35 30 L42 20 L50 28 L58 20 L65 30 Z" stroke="#f5d061" stroke-width="1.5" fill="none"/>
+                      <circle cx="50" cy="48" r="11" stroke="#fff3b8" stroke-width="2" fill="none"/>
+                      <line x1="50" y1="59" x2="50" y2="78" stroke="#fff3b8" stroke-width="2"/>
+                      <line x1="41" y1="69" x2="59" y2="69" stroke="#fff3b8" stroke-width="2"/>
+                      <circle cx="30" cy="60" r="2" fill="#f5d061"/><circle cx="70" cy="60" r="2" fill="#f5d061"/>`,
+                upright: {
+                    overview: "วันแห่งความอุดมสมบูรณ์ ความรัก ความเมตตา และความสุขกายสบายใจ สิ่งที่คุณทุ่มเทดูแลเอาใจใส่กำลังผลิดอกออกผลอย่างงดงาม",
+                    work: "งานที่เกี่ยวข้องกับความสวยงาม อาหาร ศิลปะ การบริการ หรือการทำงานเป็นทีมจะราบรื่นมาก ได้รับการสนับสนุนจากผู้ใหญ่ที่เป็นผู้หญิง",
+                    finance: "การเงินมั่งคั่ง อุดมสมบูรณ์ มีโชคลาภหรือผลตอบแทนที่น่าพอใจ เหมาะกับการลงทุนระยะยาวหรือดูแลคุณภาพชีวิตของตัวเองและครอบครัว",
+                    love: "ความรักเบ่งบานและอบอุ่นมาก คนโสดมีเสน่ห์ดึงดูดเพศตรงข้ามอย่างสูง ส่วนคนมีคู่ความสัมพันธ์หวานชื่น เข้าอกเข้าใจกัน และมีเกณฑ์ข่าวดีเรื่องครอบครัว",
+                    advice: "ดูแลเอาใจใส่ตัวเองและคนรอบข้างด้วยความรัก แล้วความสุขจะทวีคูณกลับมาหาคุณ"
+                },
+                reversed: {
+                    overview: "อาจรู้สึกเหนื่อยล้าจากการทุ่มเทให้คนอื่นมากเกินไปจนลืมดูแลตัวเอง หรือเกิดความรู้สึกติดขัดทางความคิดสร้างสรรค์",
+                    work: "งานอาจล่าช้ากว่ากำหนดเพราะขาดแรงบันดาลใจ หรือต้องคอยตามแก้ปัญหาให้คนอื่นจนไม่มีเวลาทำงานของตัวเอง",
+                    finance: "ระวังการใช้จ่ายฟุ่มเฟือยไปกับสิ่งของสวยงามหรือความสุขชั่วคราว ควรควบคุมงบประมาณให้สมดุล",
+                    love: "ระวังความหึงหวง การเรียกร้องความสนใจมากเกินไป หรือความรู้สึกไม่มั่นคงทางอารมณ์ในความสัมพันธ์",
+                    advice: "หันกลับมารักและเติมเต็มพลังให้ตัวเองก่อนเป็นอันดับแรก"
+                }
+            },
+            {
+                id: 4,
+                numeral: "IV",
+                en: "The Emperor",
+                th: "เดอะ เอ็มเพอเรอร์ (จักรพรรดิผู้ทรงอำนาจ)",
+                element: "ธาตุไฟ • ราศีเมษ",
+                svg: `<polygon points="50,16 74,40 50,82 26,40" stroke="#f5d061" stroke-width="1.5" fill="none"/>
+                      <path d="M38 35 L50 25 L62 35 L62 52 L38 52 Z" stroke="#fff3b8" stroke-width="1.5" fill="none"/>
+                      <line x1="50" y1="52" x2="50" y2="74" stroke="#f5d061" stroke-width="2"/>
+                      <line x1="42" y1="62" x2="58" y2="62" stroke="#f5d061" stroke-width="2"/>`,
+                upright: {
+                    overview: "วันแห่งความมั่นคง ระเบียบวินัย และความเป็นผู้นำ คุณสามารถควบคุมสถานการณ์ต่างๆ ได้อย่างอยู่หมัด การใช้เหตุผลและโครงสร้างที่ชัดเจนจะนำมาซึ่งความสำเร็จ",
+                    work: "มีความก้าวหน้าและได้รับความไว้วางใจให้รับผิดชอบงานสำคัญ เหมาะกับการวางแผนระยะยาว การบริหารจัดการ หรือขอความช่วยเหลือจากผู้ใหญ่ที่มีอำนาจ",
+                    finance: "การเงินมั่นคงแข็งแรง มาจากความขยันและการบริหารจัดการที่ดี มีเกณฑ์ได้รับผลตอบแทนที่คุ้มค่ากับความเหนื่อยยาก",
+                    love: "ความสัมพันธ์เน้นความมั่นคง จริงจัง และดูแลปกป้องซึ่งกันและกัน คนโสดมีเกณฑ์เจอคนที่มีความเป็นผู้ใหญ่สูง อบอุ่น และพึ่งพาได้",
+                    advice: "ยึดมั่นในหลักการและเหตุผล วางแผนอย่างเป็นระบบ แล้วคุณจะเอาชนะทุกอุปสรรคได้"
+                },
+                reversed: {
+                    overview: "ระวังความดื้อรั้น การยึดติดกับกฎเกณฑ์มากเกินไป หรือการใช้อำนาจควบคุมคนรอบข้างจนสร้างความอึดอัดใจ",
+                    work: "อาจเกิดความขัดแย้งกับหัวหน้าหรือผู้มีอำนาจ รู้สึกกดดันจากภาระหน้าที่ที่หนักอึ้ง ควรเปิดใจรับฟังความคิดเห็นของทีมงานมากขึ้น",
+                    finance: "การเงินอาจตึงตัวชั่วคราวจากภาระรับผิดชอบที่ตายตัว ควรจัดลำดับความสำคัญของค่าใช้จ่ายใหม่",
+                    love: "บรรยากาศในความสัมพันธ์อาจดูเคร่งเครียดและขาดความโรแมนติก เพราะต่างฝ่ายต่างไม่ยอมกัน",
+                    advice: "ลดความแข็งกร้าวลงบ้าง ความยืดหยุ่นจะช่วยให้สถานการณ์ราบรื่นขึ้น"
+                }
+            },
+            {
+                id: 5,
+                numeral: "V",
+                en: "The Hierophant",
+                th: "เดอะ ไฮโรแฟนท์ (พระสังฆราชผู้ทรงปัญญา)",
+                element: "ธาตุดิน • ราศีพฤษภ",
+                svg: `<line x1="50" y1="18" x2="50" y2="82" stroke="#f5d061" stroke-width="2"/>
+                      <line x1="38" y1="30" x2="62" y2="30" stroke="#fff3b8" stroke-width="2"/>
+                      <line x1="34" y1="44" x2="66" y2="44" stroke="#fff3b8" stroke-width="2"/>
+                      <line x1="38" y1="58" x2="62" y2="58" stroke="#fff3b8" stroke-width="2"/>
+                      <circle cx="50" cy="72" r="5" stroke="#f5d061" stroke-width="1.5" fill="none"/>`,
+                upright: {
+                    overview: "วันแห่งการเรียนรู้ การปฏิบัติตามแบบแผนที่ดีงาม และคำแนะนำอันทรงคุณค่า คุณจะได้รับความช่วยเหลือจากผู้ใหญ่ ครูบาอาจารย์ หรือผู้เชี่ยวชาญ",
+                    work: "การทำงานเป็นไปตามระบบระเบียบและราบรื่นดี เหมาะกับการศึกษาหาความรู้เพิ่มเติม การสอบ หรือการทำงานร่วมกับองค์กรใหญ่ๆ",
+                    finance: "การเงินมั่นคง ปลอดภัย ได้รับคำแนะนำที่ดีในการวางแผนการเงิน หรือมีผู้ใหญ่คอยอุปถัมภ์ช่วยเหลือ",
+                    love: "ความรักเป็นไปตามขนบธรรมเนียม มีความจริงใจและให้เกียรติซึ่งกันและกัน คนมีคู่มีเกณฑ์พูดคุยเรื่องการหมั้นหมายหรือวางแผนครอบครัว",
+                    advice: "เปิดใจรับฟังคำแนะนำจากผู้มีประสบการณ์ และยึดมั่นในความถูกต้องดีงาม"
+                },
+                reversed: {
+                    overview: "ความรู้สึกอยากแหกกฎเกณฑ์เดิมๆ เบื่อหน่ายความจำเจ หรือกำลังตั้งคำถามกับความเชื่อและค่านิยมที่คนรอบข้างยึดถือ",
+                    work: "อาจรู้สึกอึดอัดกับระบบงานที่ล้าสมัยหรือขั้นตอนที่ยุ่งยาก ลองหาวิธีทำงานใหม่ๆ ที่คล่องตัวขึ้นโดยไม่กระทบกับส่วนรวม",
+                    finance: "ระวังการตัดสินใจทางการเงินที่สวนทางกับคำแนะนำของผู้เชี่ยวชาญ ควรศึกษาข้อมูลให้รอบด้าน",
+                    love: "อาจมีความคิดเห็นที่ไม่ตรงกันเรื่องค่านิยมหรือการวางแผนอนาคต ควรเคารพพื้นที่และความคิดของอีกฝ่าย",
+                    advice: "กล้าคิดนอกกรอบอย่างสร้างสรรค์ แต่อย่าลืมรักษาน้ำใจของคนรอบข้าง"
+                }
+            },
+            {
+                id: 6,
+                numeral: "VI",
+                en: "The Lovers",
+                th: "เดอะ เลิฟเวอร์ส (คู่รักและทางเลือกแห่งหัวใจ)",
+                element: "ธาตุลม • ราศีเมถุน",
+                svg: `<path d="M50 72 C50 72 24 54 24 36 C24 26 33 20 42 25 C46 27 50 32 50 32 C50 32 54 27 58 25 C67 20 76 26 76 36 C76 54 50 72 50 72 Z" stroke="#f5d061" stroke-width="2" fill="none"/>
+                      <circle cx="50" cy="20" r="4" fill="#fff3b8"/>
+                      <line x1="50" y1="24" x2="50" y2="78" stroke="#fff3b8" stroke-width="1" stroke-dasharray="3,3"/>`,
+                upright: {
+                    overview: "วันแห่งความรัก ความกลมเกลียว และการตัดสินใจครั้งสำคัญที่ต้องใช้หัวใจนำทาง คุณจะได้พบกับความร่วมมือที่ดีและความสัมพันธ์ที่ลึกซึ้ง",
+                    work: "การร่วมงานกับพาร์ทเนอร์หรือการทำงานเป็นทีมจะประสบความสำเร็จอย่างสูง หากมีทางเลือกเรื่องงาน ให้เลือกสิ่งที่คุณรักและสอดคล้องกับคุณค่าในใจ",
+                    finance: "การเงินคล่องตัว อาจมีโชคจากการร่วมหุ้นลงทุน หรือได้รับความช่วยเหลือทางการเงินจากคนรักและคนใกล้ชิด",
+                    love: "ไพ่แห่งความรักที่งดงามที่สุด! คนโสดมีเกณฑ์พบรักแท้หรือคนที่ศีลเสมอกัน ส่วนคนมีคู่ความรักหวานชื่น เข้าใจกันอย่างลึกซึ้ง",
+                    advice: "ตัดสินใจเลือกเส้นทางที่ทำให้หัวใจของคุณมีความสุขและภาคภูมิใจอย่างแท้จริง"
+                },
+                reversed: {
+                    overview: "ความลังเลใจในการตัดสินใจ ความไม่ลงรอยกันในความสัมพันธ์ หรือความรู้สึกขัดแย้งระหว่างเหตุผลกับความต้องการของหัวใจ",
+                    work: "การประสานงานอาจติดขัด ความเห็นไม่ตรงกันกับเพื่อนร่วมงาน ควรหลีกเลี่ยงการตัดสินใจเรื่องสำคัญในขณะที่อารมณ์ยังไม่นิ่ง",
+                    finance: "ระวังการใช้จ่ายไปกับเรื่องความสัมพันธ์หรือสิ่งยั่วยุใจเกินความจำเป็น",
+                    love: "อาจมีเรื่องเข้าใจผิดหรือความไม่มั่นใจในความสัมพันธ์ คนโสดควรให้เวลากับตัวเองก่อนรีบร้อนตกลงปลงใจกับใคร",
+                    advice: "กลับมาสร้างความสมดุลและความรักให้ตัวเองก่อน แล้วจึงค่อยตัดสินใจเรื่องความสัมพันธ์"
+                }
+            },
+            {
+                id: 7,
+                numeral: "VII",
+                en: "The Chariot",
+                th: "เดอะ แชริออท (อัศวินนักรบผู้พิชิตชัย)",
+                element: "ธาตุน้ำ • ราศีกรกฎ",
+                svg: `<polygon points="50,18 68,45 50,82 32,45" stroke="#f5d061" stroke-width="2" fill="none"/>
+                      <circle cx="36" cy="70" r="8" stroke="#fff3b8" stroke-width="1.5" fill="none"/>
+                      <circle cx="64" cy="70" r="8" stroke="#fff3b8" stroke-width="1.5" fill="none"/>
+                      <path d="M42 38 L50 28 L58 38" stroke="#fff3b8" stroke-width="2" fill="none"/>`,
+                upright: {
+                    overview: "วันแห่งความมุ่งมั่น พลังงานเต็มเปี่ยม และชัยชนะ! คุณกำลังมุ่งหน้าไปสู่เป้าหมายอย่างรวดเร็ว แม้จะมีอุปสรรคแต่ความตั้งใจจริงจะพาคุณฝ่าฟันไปได้",
+                    work: "งานเดินหน้าอย่างรวดเร็ว มีเกณฑ์เดินทางติดต่องานหรือเริ่มต้นโปรเจกต์ที่ท้าทาย ความมุ่งมั่นของคุณจะนำไปสู่ความสำเร็จที่ชัดเจน",
+                    finance: "การเงินได้มาจากการลงมือทำอย่างขยันขันแข็ง มีเกณฑ์ใช้จ่ายเกี่ยวกับการเดินทางหรือยานพาหนะ",
+                    love: "ความรักต้องอาศัยความพยายามและการปรับตัวเข้าหากัน คนโสดอาจพบรักจากการเดินทางหรือการทำงาน",
+                    advice: "ตั้งเป้าหมายให้แน่วแน่ ควบคุมอารมณ์ให้มั่นคง แล้วพุ่งทะยานไปข้างหน้าอย่างเต็มกำลัง"
+                },
+                reversed: {
+                    overview: "รู้สึกเหมือนกำลังสูญเสียการควบคุม ทิศทางไม่ชัดเจน หรือเร่งรีบมากเกินไปจนเกิดความเหนื่อยล้าและสะดุด",
+                    work: "งานอาจเกิดความล่าช้าหรืออุปสรรคที่ควบคุมไม่ได้ ระวังการเดินทางที่ติดขัด ควรหยุดพักเพื่อปรับแผนการใหม่",
+                    finance: "ระวังค่าใช้จ่ายฉุกเฉินเกี่ยวกับรถหรือการเดินทาง ควรชะลอการลงทุนที่เร่งรีบ",
+                    love: "ต่างฝ่ายต่างเอาแต่ใจหรือเดินกันคนละทิศทาง ควรหันหน้ามาปรับจูนความเข้าใจกันใหม่",
+                    advice: "ผ่อนคันเร่งลงสักนิด ตรวจสอบทิศทางให้แม่นยำก่อนออกเดินทางต่อ"
+                }
+            },
+            {
+                id: 8,
+                numeral: "VIII",
+                en: "Strength",
+                th: "สเตรงท์ (พลังแห่งความอ่อนโยนที่แข็งแกร่ง)",
+                element: "ธาตุไฟ • ราศีสิงห์",
+                svg: `<path d="M36 22 C43 15, 57 29, 64 22 C57 15, 43 29, 36 22 Z" stroke="#f5d061" stroke-width="2" fill="none"/>
+                      <circle cx="50" cy="54" r="16" stroke="#fff3b8" stroke-width="1.5" fill="none"/>
+                      <path d="M42 52 Q50 42 58 52 Q50 64 42 52 Z" stroke="#f5d061" stroke-width="1.5" fill="none"/>`,
+                upright: {
+                    overview: "พลังที่แท้จริงไม่ได้เกิดจากความรุนแรง แต่เกิดจากความกล้าหาญ ความอดทน และความเมตตา วันนี้คุณจะสามารถจัดการกับเรื่องยากๆ ได้ด้วยความใจเย็น",
+                    work: "คุณสามารถรับมือกับงานที่ท้าทายและคนที่มีนิสัยยากๆ ได้อย่างอยู่หมัด ความอดทนและความมุ่งมั่นจะทำให้ทุกคนยอมรับในฝีมือของคุณ",
+                    finance: "สามารถควบคุมรายจ่ายและบริหารจัดการการเงินได้ดี แม้มีภาระแต่ก็ผ่านไปได้อย่างมั่นคง",
+                    love: "ความสัมพันธ์ที่อบอุ่น เข้าอกเข้าใจ และพร้อมให้อภัยซึ่งกันและกัน คนโสดมีเสน่ห์จากความอ่อนโยนและจิตใจที่ดีงาม",
+                    advice: "ใช้ความเมตตาและความใจเย็นสยบทุกปัญหา คุณแข็งแกร่งกว่าที่คุณคิดไว้มาก"
+                },
+                reversed: {
+                    overview: "ความรู้สึกอ่อนล้า ขาดความมั่นใจในตัวเอง หรือปล่อยให้ความกลัวและความโกรธเข้ามาครอบงำจิตใจ",
+                    work: "อาจรู้สึกท้อแท้กับอุปสรรคที่เจอ หรือขาดแรงจูงใจในการทำงาน ลองให้กำลังใจตัวเองและขอความช่วยเหลือเมื่อจำเป็น",
+                    finance: "อาจเผลอใช้จ่ายตามอารมณ์เพื่อระบายความเครียด ควรตั้งสติก่อนหยิบกระเป๋าสตางค์",
+                    love: "ความไม่มั่นใจในตัวเองอาจทำให้เกิดความระแวงในความสัมพันธ์ ควรสื่อสารความรู้สึกอย่างตรงไปตรงมา",
+                    advice: "ใจดีกับตัวเองให้มากขึ้น พักผ่อนเติมพลังใจแล้วค่อยลุกขึ้นสู้ใหม่"
+                }
+            },
+            {
+                id: 9,
+                numeral: "IX",
+                en: "The Hermit",
+                th: "เดอะ เฮอร์มิท (ฤๅษีผู้ค้นพบแสงสว่าง)",
+                element: "ธาตุดิน • ราศีกันย์",
+                svg: `<polygon points="50,16 32,78 68,78" stroke="#f5d061" stroke-width="1.5" fill="none"/>
+                      <circle cx="50" cy="44" r="8" stroke="#fff3b8" stroke-width="1.5" fill="none"/>
+                      <path d="M50 38 L52 43 L57 44 L52 45 L50 50 L48 45 L43 44 L48 43 Z" fill="#f5d061"/>`,
+                upright: {
+                    overview: "วันแห่งการทบทวนตัวเอง การปลีกวิเวกเพื่อค้นหาความจริงและปัญญาภายใน การอยู่กับตัวเองอย่างสงบจะช่วยให้คุณมองเห็นทางออกที่ชัดเจน",
+                    work: "เหมาะกับการทำงานที่ต้องใช้สมาธิสูง งานวิจัย การวิเคราะห์ หรือการทบทวนแผนงานที่ผ่านมา คุณอาจได้รับบทบาทเป็นที่ปรึกษาให้ผู้อื่น",
+                    finance: "เน้นความประหยัด เรียบง่าย และพอเพียง ไม่หวือหวาแต่มีความมั่นคงปลอดภัย",
+                    love: "คนโสดมีความสุขกับการอยู่คนเดียวและยังไม่รีบร้อน ส่วนคนมีคู่อาจต้องการพื้นที่ส่วนตัวเพื่อทบทวนความรู้สึก ซึ่งไม่ใช่เรื่องเสียหาย",
+                    advice: "ให้เวลากับความเงียบสงบ แสงสว่างในตะเกียงของคุณจะนำทางไปสู่คำตอบที่ถูกต้อง"
+                },
+                reversed: {
+                    overview: "ความรู้สึกโดดเดี่ยว อ้างว้าง หรือเก็บตัวมากเกินไปจนตัดขาดความช่วยเหลือและโอกาสดีๆ จากคนรอบข้าง",
+                    work: "การทำงานคนเดียวอาจทำให้ล่าช้า ควรเปิดใจพูดคุยและขอคำแนะนำจากเพื่อนร่วมงานบ้าง",
+                    finance: "ระวังการเก็บงำปัญหาทางการเงินไว้คนเดียว ลองปรึกษาผู้รู้เพื่อหาทางแก้ไข",
+                    love: "ความห่างเหินหรือการปิดกั้นตัวเองอาจทำให้ความสัมพันธ์จืดจาง ควรหันมาเปิดใจพูดคุยกันให้มากขึ้น",
+                    advice: "ก้าวออกมาจากความเงียบเหงา โลกภายนอกยังมีคนที่พร้อมเข้าใจและรับฟังคุณ"
+                }
+            },
+            {
+                id: 10,
+                numeral: "X",
+                en: "Wheel of Fortune",
+                th: "วีล ออฟ ฟอร์จูน (กงล้อแห่งโชคชะตา)",
+                element: "ธาตุไฟ • ดาวพฤหัสบดี",
+                svg: `<circle cx="50" cy="50" r="24" stroke="#f5d061" stroke-width="2" fill="none"/>
+                      <circle cx="50" cy="50" r="14" stroke="#fff3b8" stroke-width="1.5" fill="none"/>
+                      <line x1="50" y1="26" x2="50" y2="74" stroke="#f5d061" stroke-width="1.5"/>
+                      <line x1="26" y1="50" x2="74" y2="50" stroke="#f5d061" stroke-width="1.5"/>
+                      <line x1="33" y1="33" x2="67" y2="67" stroke="#f5d061" stroke-width="1.5"/>
+                      <line x1="67" y1="33" x2="33" y2="67" stroke="#f5d061" stroke-width="1.5"/>`,
+                upright: {
+                    overview: "กงล้อแห่งโชคชะตากำลังหมุนไปในทิศทางที่ดี! วันแห่งการเปลี่ยนแปลงที่น่ายินดี โอกาสใหม่ๆ และโชคลาภที่ไม่คาดฝันกำลังเข้ามาหาคุณ",
+                    work: "มีการเปลี่ยนแปลงในทางที่ดีขึ้น เช่น ได้รับโอกาสใหม่ เลื่อนตำแหน่ง หรือโปรเจกต์ที่รอคอยได้รับการอนุมัติ จงคว้าโอกาสที่เข้ามาให้ทัน",
+                    finance: "ดวงการเงินเปิดกว้าง มีเกณฑ์ได้รับโชคลาภ เงินก้อน หรือผลตอบแทนที่ดีเกินคาด",
+                    love: "พรหมลิขิตทำงาน! คนโสดมีเกณฑ์พบเจอคนที่ใช่โดยบังเอิญ ส่วนคนมีคู่ความสัมพันธ์ก้าวหน้าไปอีกขั้น",
+                    advice: "เปิดรับการเปลี่ยนแปลงด้วยรอยยิ้ม เพราะจักรวาลกำลังหมุนสิ่งดีๆ มาให้คุณ"
+                },
+                reversed: {
+                    overview: "ช่วงเวลาแห่งความผันผวนหรือความล่าช้าที่อยู่นอกเหนือการควบคุม สิ่งที่คาดหวังอาจยังไม่เป็นไปตามแผนในทันที",
+                    work: "อาจเจอเหตุการณ์ไม่คาดฝันทำให้งานสะดุด ควรมีแผนสำรองและปรับตัวตามสถานการณ์อย่างใจเย็น",
+                    finance: "การเงินขึ้นๆ ลงๆ ไม่แน่นอน ควรงดการเสี่ยงโชคและเก็บสำรองเงินสดไว้ให้พร้อม",
+                    love: "จังหวะเวลาอาจยังไม่ลงตัว คนที่เข้ามายังไม่ใช่ หรือคนมีคู่ต้องอดทนผ่านช่วงเวลาที่วุ่นวายไปด้วยกัน",
+                    advice: "ทุกอย่างมีขึ้นมีลง จงตั้งสติและอดทนรอ แล้วจังหวะที่ดีจะหมุนกลับมาอีกครั้ง"
+                }
+            },
+            {
+                id: 11,
+                numeral: "XI",
+                en: "Justice",
+                th: "จัสติซ (ความยุติธรรมและความสมดุล)",
+                element: "ธาตุลม • ราศีตุลย์",
+                svg: `<line x1="50" y1="20" x2="50" y2="80" stroke="#f5d061" stroke-width="2"/>
+                      <line x1="26" y1="36" x2="74" y2="36" stroke="#fff3b8" stroke-width="2"/>
+                      <path d="M22 48 L30 48 L26 36 Z" stroke="#f5d061" stroke-width="1.5" fill="none"/>
+                      <path d="M70 48 L78 48 L74 36 Z" stroke="#f5d061" stroke-width="1.5" fill="none"/>`,
+                upright: {
+                    overview: "วันแห่งความยุติธรรม เหตุและผล และความชัดเจน ทุกสิ่งที่คุณทำไว้จะส่งผลตอบแทนอย่างยุติธรรม เหมาะกับการตัดสินใจเรื่องสำคัญด้วยความเป็นกลาง",
+                    work: "การเซ็นสัญญา เอกสาร หรือการเจรจาทางกฎหมายจะราบรื่นและเป็นธรรม ผลงานที่คุณทำอย่างซื่อสัตย์จะได้รับการตอบแทนที่เหมาะสม",
+                    finance: "การเงินสมดุล รายรับสมน้ำสมเนื้อกับรายจ่าย การจัดการเรื่องเอกสารทางการเงินหรือภาษีเป็นไปด้วยดี",
+                    love: "ความสัมพันธ์ตั้งอยู่บนพื้นฐานของความเท่าเทียมและความจริงใจ คนโสดจะได้เจอคนที่คุยกันด้วยเหตุผลและให้เกียรติกัน",
+                    advice: "ตัดสินใจด้วยความซื่อสัตย์และเป็นธรรม แล้วผลลัพธ์ที่ดีที่สุดจะเป็นของคุณ"
+                },
+                reversed: {
+                    overview: "ระวังความไม่เป็นธรรม ความลำเอียง หรือการหลีกเลี่ยงความรับผิดชอบจากผลของการกระทำที่ผ่านมา",
+                    work: "ตรวจสอบเอกสารสัญญาให้ละเอียดรอบคอบ ระวังข้อผิดพลาดหรือการถูกเอาเปรียบในที่ทำงาน",
+                    finance: "ระวังค่าใช้จ่ายที่ไม่เป็นธรรมหรือความผิดพลาดทางบัญชี ควรรอบคอบเรื่องการทำธุรกรรม",
+                    love: "ความสัมพันธ์อาจขาดความสมดุล ฝ่ายใดฝ่ายหนึ่งทุ่มเทมากเกินไป หรือมีการกล่าวโทษกันโดยไม่ฟังเหตุผล",
+                    advice: "มองปัญหาอย่างเป็นกลาง ยอมรับความจริง และแก้ไขให้ถูกต้อง"
+                }
+            },
+            {
+                id: 12,
+                numeral: "XII",
+                en: "The Hanged Man",
+                th: "เดอะ แฮงค์ แมน (การหยุดนิ่งเพื่อมองมุมใหม่)",
+                element: "ธาตุน้ำ • ดาวเนปจูน",
+                svg: `<line x1="25" y1="22" x2="75" y2="22" stroke="#f5d061" stroke-width="2"/>
+                      <line x1="50" y1="22" x2="50" y2="42" stroke="#fff3b8" stroke-width="1.5"/>
+                      <path d="M50 42 L38 56 L50 62 L62 56 Z" stroke="#f5d061" stroke-width="1.5" fill="none"/>
+                      <circle cx="50" cy="70" r="6" stroke="#fff3b8" stroke-width="1.5" fill="none"/>`,
+                upright: {
+                    overview: "ช่วงเวลาแห่งการชะลอตัว การหยุดพัก และการเปลี่ยนมุมมอง บางครั้งการยอมถอยหนึ่งก้าวหรือปล่อยวางสิ่งที่ควบคุมไม่ได้ จะทำให้คุณค้นพบทางออกใหม่ที่คาดไม่ถึง",
+                    work: "งานบางอย่างอาจต้องรอคอยหรือเลื่อนออกไปก่อน ใช้เวลานี้ทบทวนกลยุทธ์และมองปัญหาจากมุมมองใหม่ๆ แทนการฝืนดันทุรัง",
+                    finance: "การเงินนิ่งๆ ควรชะลอการลงทุนหรือการใช้จ่ายก้อนใหญ่ รอจังหวะที่เหมาะสมกว่านี้",
+                    love: "ความสัมพันธ์อยู่ในช่วงหยุดนิ่งเพื่อทบทวนความรู้สึก คนโสดยังไม่รีบร้อน คนมีคู่ควรเปิดใจมองในมุมของอีกฝ่าย",
+                    advice: "ลองมองโลกกลับหัวดูบ้าง แล้วคุณจะเห็นโอกาสที่ซ่อนอยู่ในความหยุดนิ่ง"
+                },
+                reversed: {
+                    overview: "ความรู้สึกติดขัด เสียเวลาไปโดยเปล่าประโยชน์ หรือการยึดติดกับสิ่งเดิมๆ ที่ไม่เกิดผลดีต่อชีวิต",
+                    work: "รู้สึกเหมือนย่ำอยู่กับที่ ควรกล้าตัดสินใจเปลี่ยนแปลงวิธีการทำงานแทนการรอคอยอย่างไร้จุดหมาย",
+                    finance: "ระวังเงินจมหรือการเสียสละทางการเงินให้คนอื่นมากเกินไปจนตัวเองเดือดร้อน",
+                    love: "ความสัมพันธ์ที่คาราคาซัง ถึงเวลาที่ต้องตัดสินใจให้ชัดเจนว่าจะไปต่อหรือพอแค่นี้",
+                    advice: "ปลดปล่อยตัวเองจากความลังเล แล้วก้าวเดินออกมาจากจุดที่ทำให้คุณเป็นทุกข์"
+                }
+            },
+            {
+                id: 13,
+                numeral: "XIII",
+                en: "Death",
+                th: "เดธ (การสิ้นสุดเพื่อการเกิดใหม่)",
+                element: "ธาตุน้ำ • ราศีพิจิก",
+                svg: `<circle cx="50" cy="36" r="14" stroke="#f5d061" stroke-width="2" fill="none"/>
+                      <circle cx="44" cy="34" r="2.5" fill="#fff3b8"/>
+                      <circle cx="56" cy="34" r="2.5" fill="#fff3b8"/>
+                      <path d="M43 44 L43 52 M50 44 L50 52 M57 44 L57 52" stroke="#f5d061" stroke-width="1.5"/>
+                      <path d="M25 74 Q50 56 75 74" stroke="#fff3b8" stroke-width="1.5" fill="none"/>`,
+                upright: {
+                    overview: "ไม่ต้องตกใจ! ไพ่ใบนี้หมายถึง 'การเปลี่ยนผ่านครั้งสำคัญ' การจบสิ้นของบทเก่า สิ่งเก่า หรือนิสัยเดิมๆ เพื่อเปิดพื้นที่ให้สิ่งใหม่ที่ดีกว่าได้เริ่มต้นขึ้น",
+                    work: "อาจมีการเปลี่ยนแปลงโครงสร้างงาน จบโปรเจกต์เก่า หรือเปลี่ยนสายงาน ซึ่งเป็นการเปลี่ยนแปลงที่จำเป็นต่อการเติบโตของคุณ",
+                    finance: "เคลียร์หนี้สินหรือภาระเก่าๆ ให้จบสิ้น เพื่อเริ่มต้นวางแผนการเงินในรูปแบบใหม่ที่มั่นคงกว่าเดิม",
+                    love: "ความสัมพันธ์มีการเปลี่ยนแปลงครั้งใหญ่ หากมีปัญหาเรื้อรังจะได้เคลียร์ให้จบ ส่วนคนโสดจะได้ปล่อยวางอดีตและพร้อมเริ่มต้นใหม่",
+                    advice: "กล้าที่จะปล่อยมือจากสิ่งที่หมดอายุขัยในชีวิต เพื่อให้พระอาทิตย์ดวงใหม่ได้ส่องแสง"
+                },
+                reversed: {
+                    overview: "การต่อต้านการเปลี่ยนแปลง การยึดติดกับอดีต หรือกลัวการเริ่มต้นใหม่ ทำให้ชีวิตยังติดอยู่ในวังวนเดิม",
+                    work: "ฝืนทำงานหรืออยู่ในสภาพแวดล้อมที่ไม่เติบโต ควรเปิดใจยอมรับการปรับตัว",
+                    finance: "ปัญหาการเงินเก่าๆ ยังตามมาหลอกหลอนเพราะไม่ได้รับการแก้ไขอย่างจริงจัง",
+                    love: "ยังตัดใจจากอดีตไม่ได้ หรือยื้อความสัมพันธ์ที่ไม่มีความสุขไว้เพราะกลัวการอยู่คนเดียว",
+                    advice: "การเปลี่ยนแปลงเป็นเรื่องธรรมชาติ ยิ่งยอมรับได้เร็วเท่าไหร่ คุณยิ่งเป็นอิสระเร็วเท่านั้น"
+                }
+            },
+            {
+                id: 14,
+                numeral: "XIV",
+                en: "Temperance",
+                th: "เทมเพอแรนซ์ (ศิลปะแห่งความสมดุลและการเยียวยา)",
+                element: "ธาตุไฟ • ราศีธนู",
+                svg: `<polygon points="50,24 62,44 38,44" stroke="#f5d061" stroke-width="1.5" fill="none"/>
+                      <polygon points="50,52 62,32 38,32" stroke="#fff3b8" stroke-width="1.5" fill="none"/>
+                      <path d="M34 62 Q50 54 66 62 T34 74" stroke="#f5d061" stroke-width="2" fill="none"/>`,
+                upright: {
+                    overview: "วันแห่งความสมดุล ความกลมกลืน และการเยียวยาจิตใจ คุณสามารถประสานเรื่องราวต่างๆ ให้เข้ากันได้อย่างลงตัว ชีวิตมีความสงบสุขและราบรื่น",
+                    work: "การประสานงาน การเจรจา และการปรับตัวเข้ากับทีมเป็นไปอย่างยอดเยี่ยม สามารถแก้ไขความขัดแย้งให้คลี่คลายลงได้ด้วยดี",
+                    finance: "การเงินสมดุล มีรายรับรายจ่ายที่พอดีกัน สามารถบริหารจัดการได้อย่างลงตัว",
+                    love: "ความสัมพันธ์ราบรื่น อบอุ่น มีการปรับตัวเข้าหากันอย่างลงตัว คนโสดมีเกณฑ์พบรักจากการเดินทางหรือเพื่อนแนะนำ",
+                    advice: "เดินสายกลาง รักษาความสมดุลระหว่างงานและการพักผ่อน แล้วทุกอย่างจะลงตัว"
+                },
+                reversed: {
+                    overview: "ความไม่สมดุลในชีวิต การทำอะไรสุดโต่งเกินไป หรือความใจร้อนที่ทำให้สถานการณ์เสียสมดุล",
+                    work: "งานล้นมือจนไม่มีเวลาพักผ่อน หรือขาดความร่วมมือที่ดีในทีมงาน ควรจัดสรรเวลาใหม่",
+                    finance: "รายรับกับรายจ่ายเริ่มไม่สมดุล ระวังการใช้จ่ายเกินตัวในบางด้าน",
+                    love: "อารมณ์ขึ้นลงง่ายหรือขาดความอดทนในการปรับตัวเข้าหากัน ควรใจเย็นและรับฟังกันให้มากขึ้น",
+                    advice: "หยุดพักเพื่อปรับจูนสมดุลกายและใจให้กลับมาสงบนิ่งอีกครั้ง"
+                }
+            },
+            {
+                id: 15,
+                numeral: "XV",
+                en: "The Devil",
+                th: "เดอะ เดวิล (พันธนาการและแรงปรารถนา)",
+                element: "ธาตุดิน • ราศีมังกร",
+                svg: `<polygon points="50,76 28,34 72,34" stroke="#f5d061" stroke-width="2" fill="none"/>
+                      <path d="M36 34 L30 20 M64 34 L70 20" stroke="#fff3b8" stroke-width="2" stroke-linecap="round"/>
+                      <circle cx="50" cy="48" r="5" stroke="#f5d061" stroke-width="1.5" fill="none"/>`,
+                upright: {
+                    overview: "เตือนสติให้ระวังความลุ่มหลง ความยึดติด หรือพันธนาการที่มองไม่เห็น ซึ่งจริงๆ แล้วคุณมีกุญแจที่จะปลดปล่อยตัวเองออกมาได้เสมอ",
+                    work: "ระวังความเครียดจากการทำงานหนักเกินไป หรือความทะเยอทะยานที่กดดันตัวเอง ตรวจสอบข้อตกลงต่างๆ ให้ดีอย่าให้ใครเอาเปรียบ",
+                    finance: "ระวังกิเลสและความอยากได้อยากมีที่ทำให้ใช้จ่ายเกินตัว หรือหลงเชื่อการลงทุนที่ล่อตาล่อใจเกินจริง",
+                    love: "ความสัมพันธ์ที่มีแรงดึงดูดทางกายสูง แต่อาจมีความหึงหวง ยึดติด หรือความสัมพันธ์ที่ซับซ้อน ควรมีสติและรักตัวเองให้มาก",
+                    advice: "รู้เท่าทันกิเลสและความกลัวในใจ คุณมีอิสระที่จะเดินออกมาจากสิ่งที่บั่นทอนจิตใจเสมอ"
+                },
+                reversed: {
+                    overview: "ข่าวดี! คุณกำลังจะหลุดพ้นจากพันธนาการ ความเครียด หรือความสัมพันธ์ที่เป็นพิษ และกลับมามีอิสระอีกครั้ง",
+                    work: "เริ่มมองเห็นทางออกจากงานที่กดดัน หรือปลดปล่อยตัวเองจากความคาดหวังของคนอื่น",
+                    finance: "เริ่มควบคุมพฤติกรรมการใช้จ่ายได้ และวางแผนปลดหนี้สินอย่างจริงจัง",
+                    love: "ตาสว่างและกล้าเดินออกมาจากความสัมพันธ์ที่ไม่ชัดเจนหรือบั่นทอนความรู้สึก",
+                    advice: "ยินดีด้วยกับการปลดปล่อยตัวเอง จงก้าวเดินสู่แสงสว่างอย่างภาคภูมิใจ"
+                }
+            },
+            {
+                id: 16,
+                numeral: "XVI",
+                en: "The Tower",
+                th: "เดอะ ทาวเวอร์ (การเปลี่ยนแปลงฉับพลัน)",
+                element: "ธาตุไฟ • ดาวอังคาร",
+                svg: `<rect x="38" y="34" width="24" height="46" stroke="#f5d061" stroke-width="2" fill="none"/>
+                      <path d="M36 34 L42 26 L50 32 L58 26 L64 34" stroke="#f5d061" stroke-width="1.5" fill="none"/>
+                      <polyline points="68,16 54,32 62,34 46,52" stroke="#fff3b8" stroke-width="2.5" fill="none"/>`,
+                upright: {
+                    overview: "การเปลี่ยนแปลงอย่างกะทันหันที่เข้ามาทลายโครงสร้างเดิมที่ไม่มั่นคง แม้ช่วงแรกอาจทำให้ตกใจ แต่เป็นการรื้อถอนเพื่อสร้างรากฐานใหม่ที่แข็งแรงกว่าเดิม",
+                    work: "ระวังการเปลี่ยนแปลงแผนงานกะทันหัน หรือความผิดพลาดที่ต้องรีบแก้ไขเฉพาะหน้า จงตั้งสติและยืดหยุ่นตามสถานการณ์",
+                    finance: "ระวังรายจ่ายฉุกเฉินที่ไม่คาดคิด เช่น ค่าซ่อมแซมหรือค่ารักษาพยาบาล ควรมีเงินสำรองเผื่อฉุกเฉิน",
+                    love: "อาจมีเหตุการณ์ที่ทำให้ความจริงบางอย่างเปิดเผย หรือมีการทะเลาะเพื่อเคลียร์ปัญหาที่สะสมมานาน",
+                    advice: "อย่าตื่นตระหนกกับสิ่งที่พังทลายลง เพราะนั่นคือการเปิดทางให้สิ่งที่ดีกว่าเข้ามาแทนที่"
+                },
+                reversed: {
+                    overview: "คุณกำลังพยายามยื้อสิ่งที่ควรจะเปลี่ยนแปลง หรือเพิ่งผ่านพ้นวิกฤตครั้งใหญ่มาได้และกำลังฟื้นฟูจิตใจ",
+                    work: "หลีกเลี่ยงความเสียหายใหญ่ได้หวุดหวิด แต่ยังต้องระมัดระวังและปรับปรุงระบบการทำงานให้รัดกุม",
+                    finance: "ผ่านพ้นช่วงวิกฤตทางการเงินมาได้ เริ่มกลับมาตั้งหลักและวางแผนรัดกุมมากขึ้น",
+                    love: "หลีกเลี่ยงการปะทะรุนแรงได้ แต่ปัญหาลึกๆ ยังรอการแก้ไขอย่างตรงไปตรงมา",
+                    advice: "ยอมรับความจริงและค่อยๆ ซ่อมแซมชีวิตทีละก้าวด้วยความมีสติ"
+                }
+            },
+            {
+                id: 17,
+                numeral: "XVII",
+                en: "The Star",
+                th: "เดอะ สตาร์ (ดวงดาวแห่งความหวังและแรงบันดาลใจ)",
+                element: "ธาตุลม • ราศีกุมภ์",
+                svg: `<polygon points="50,18 55,34 72,34 58,44 63,60 50,50 37,60 42,44 28,34 45,34" stroke="#f5d061" stroke-width="2" fill="none"/>
+                      <circle cx="50" cy="40" r="4" fill="#fff3b8"/>
+                      <circle cx="30" cy="68" r="2" fill="#f5d061"/><circle cx="70" cy="68" r="2" fill="#f5d061"/><circle cx="50" cy="76" r="2.5" fill="#fff3b8"/>`,
+                upright: {
+                    overview: "ไพ่แห่งความหวัง แสงสว่างหลังพายุฝน และการเยียวยา! วันนี้จิตใจของคุณจะแจ่มใส มองเห็นอนาคตที่สดใส และเต็มไปด้วยแรงบันดาลใจดีๆ",
+                    work: "งานที่เกี่ยวข้องกับความคิดสร้างสรรค์ สื่อออนไลน์ ศิลปะ หรืองานบริการจะโดดเด่นมาก มีโอกาสได้รับการชื่นชมและชื่อเสียง",
+                    finance: "การเงินเริ่มฟื้นตัวและมีแนวโน้มที่ดีขึ้น มีความหวังใหม่ๆ ในการสร้างรายได้",
+                    love: "ความรักสดใสและเปี่ยมด้วยความหวัง คนโสดมีเกณฑ์เจอคนที่ตรงสเปกและทำให้ยิ้มได้ ส่วนคนมีคู่ความสัมพันธ์ราบรื่นและเข้าใจกันดี",
+                    advice: "จงเชื่อมั่นในความฝันและมองโลกในแง่ดี ดวงดาวกำลังส่องแสงนำทางให้คุณแล้ว"
+                },
+                reversed: {
+                    overview: "อาจรู้สึกท้อแท้ ขาดแรงบันดาลใจ หรือสูญเสียความเชื่อมั่นในตัวเองชั่วคราว",
+                    work: "หมดไฟในการทำงาน รู้สึกว่าสิ่งที่ทำอยู่ยังไม่เห็นผลลัพธ์ ควรพักผ่อนเพื่อเติมพลังใจ",
+                    finance: "การเงินยังไม่เป็นไปตามที่คาดหวัง ต้องอดทนรอคอยอีกสักระยะ",
+                    love: "รู้สึกผิดหวังหรือไม่มั่นใจในความสัมพันธ์ ควรหันกลับมาดูแลความรู้สึกของตัวเองให้เข้มแข็งก่อน",
+                    advice: "แม้ในคืนที่มืดมิดที่สุด ดวงดาวก็ยังคงส่องแสงอยู่เสมอ อย่าเพิ่งหมดหวัง"
+                }
+            },
+            {
+                id: 18,
+                numeral: "XVIII",
+                en: "The Moon",
+                th: "เดอะ มูน (ดวงจันทร์และภาพลวงตา)",
+                element: "ธาตุน้ำ • ราศีมีน",
+                svg: `<path d="M54 20 A22 22 0 1 0 72 56 A17 17 0 1 1 54 20 Z" stroke="#f5d061" stroke-width="2" fill="none"/>
+                      <path d="M24 72 Q37 66 50 72 T76 72" stroke="#fff3b8" stroke-width="1.5" fill="none"/>
+                      <path d="M28 80 Q40 75 50 80 T72 80" stroke="#f5d061" stroke-width="1.5" fill="none"/>`,
+                upright: {
+                    overview: "วันแห่งความอ่อนไหว จินตนาการ และความไม่ชัดเจน อาจมีความกังวลใจลึกๆ หรือสถานการณ์ที่ยังคลุมเครือ อย่าเพิ่งด่วนตัดสินใจจากสิ่งที่เห็นเพียงผิวเผิน",
+                    work: "ระวังความสับสน ข้อมูลที่ไม่ครบถ้วน หรือความเข้าใจผิดในที่ทำงาน เหมาะกับงานศิลปะและจินตนาการ แต่ควรเลี่ยงการตัดสินใจเรื่องใหญ่",
+                    finance: "ระวังค่าใช้จ่ายที่คลุมเครือ หรือถูกชักชวนให้เสียเงินจากข้อมูลที่ไม่ชัดเจน",
+                    love: "อารมณ์อ่อนไหวง่าย คิดมาก หรือมีความไม่มั่นใจในความสัมพันธ์ คนโสดยังไม่เห็นตัวตนที่แท้จริงของคนที่เข้ามา",
+                    advice: "อย่าปล่อยให้ความกลัวในจินตนาการมาทำร้ายคุณ รอให้แสงสว่างส่องเห็นความจริงก่อนค่อยตัดสินใจ"
+                },
+                reversed: {
+                    overview: "ความสับสนและความกังวลกำลังจะคลี่คลาย ความจริงที่ถูกปิดบังไว้กำลังจะปรากฏออกมาให้เห็นอย่างชัดเจน",
+                    work: "เริ่มมองเห็นทางออกจากปัญหาที่คลุมเครือ เข้าใจสถานการณ์ในที่ทำงานได้ดีขึ้น",
+                    finance: "เริ่มจัดการปัญหาการเงินที่ซ่อนอยู่ได้ มองเห็นช่องโหว่และแก้ไขได้ทัน",
+                    love: "ความเข้าใจผิดกำลังจะได้รับการคลี่คลาย หรือมองเห็นตัวตนที่แท้จริงของอีกฝ่าย",
+                    advice: "ความกลัวกำลังจางหายไป จงเผชิญหน้ากับความจริงด้วยความกล้าหาญ"
+                }
+            },
+            {
+                id: 19,
+                numeral: "XIX",
+                en: "The Sun",
+                th: "เดอะ ซัน (ดวงอาทิตย์แห่งความสำเร็จและความสุข)",
+                element: "ธาตุไฟ • ดวงอาทิตย์",
+                svg: `<circle cx="50" cy="48" r="14" stroke="#f5d061" stroke-width="2" fill="rgba(245,208,97,0.2)"/>
+                      <line x1="50" y1="20" x2="50" y2="28" stroke="#fff3b8" stroke-width="2"/>
+                      <line x1="50" y1="68" x2="50" y2="76" stroke="#fff3b8" stroke-width="2"/>
+                      <line x1="22" y1="48" x2="30" y2="48" stroke="#fff3b8" stroke-width="2"/>
+                      <line x1="70" y1="48" x2="78" y2="48" stroke="#fff3b8" stroke-width="2"/>
+                      <line x1="30" y1="28" x2="36" y2="34" stroke="#f5d061" stroke-width="2"/>
+                      <line x1="64" y1="62" x2="70" y2="68" stroke="#f5d061" stroke-width="2"/>
+                      <line x1="70" y1="28" x2="64" y2="34" stroke="#f5d061" stroke-width="2"/>
+                      <line x1="36" y1="62" x2="30" y2="68" stroke="#f5d061" stroke-width="2"/>`,
+                upright: {
+                    overview: "ไพ่ที่ดีที่สุดในสำรับ! วันแห่งความสุข ความสำเร็จ ความสดใส และพลังบวกอย่างเต็มเปี่ยม ทุกอุปสรรคจะคลี่คลายและนำมาซึ่งความภาคภูมิใจ",
+                    work: "ประสบความสำเร็จอย่างโดดเด่น ได้รับการยอมรับ คำชื่นชม และโอกาสดีๆ โปรเจกต์ที่ทำอยู่จะให้ผลลัพธ์ที่ยอดเยี่ยมเกินคาด",
+                    finance: "การเงินสดใส รุ่งเรือง มีโชคลาภและรายรับเข้ามาอย่างน่าพึงพอใจ",
+                    love: "ความรักสดใส อบอุ่น และเปิดเผย คนโสดมีเกณฑ์พบรักที่ทำให้โลกทั้งใบสดใส ส่วนคนมีคู่มีความสุขสมหวังร่วมกัน",
+                    advice: "เปล่งประกายความเป็นตัวคุณออกมาอย่างเต็มที่ วันนี้คือวันแห่งชัยชนะและความสุขของคุณ!"
+                },
+                reversed: {
+                    overview: "ความสำเร็จอาจล่าช้าออกไปเล็กน้อย หรือคุณอาจมองข้ามความสุขเล็กๆ รอบตัวเพราะคาดหวังความสมบูรณ์แบบมากเกินไป",
+                    work: "ผลงานออกมาดี แต่อาจยังไม่โดดเด่นเท่าที่ตั้งใจ อย่าเพิ่งท้อเพราะความสำเร็จอยู่ไม่ไกลแล้ว",
+                    finance: "การเงินอยู่ในเกณฑ์ดี แต่อาจได้เงินช้ากว่ากำหนดเล็กน้อย",
+                    love: "ความสัมพันธ์ยังดีอยู่ แต่อาจขาดความตื่นเต้นหรือเวลาให้กันเพราะภาระหน้าที่",
+                    advice: "มองหาแสงแดดในทุกๆ วัน และชื่นชมความสำเร็จเล็กๆ ของตัวเอง"
+                }
+            },
+            {
+                id: 20,
+                numeral: "XX",
+                en: "Judgement",
+                th: "จัดจ์เมนท์ (การตื่นรู้และเสียงเรียกแห่งโชคชะตา)",
+                element: "ธาตุไฟ • ดาวพลูโต",
+                svg: `<polygon points="50,22 36,52 64,52" stroke="#f5d061" stroke-width="2" fill="none"/>
+                      <line x1="50" y1="52" x2="50" y2="76" stroke="#fff3b8" stroke-width="2"/>
+                      <path d="M32 68 Q50 58 68 68" stroke="#f5d061" stroke-width="1.5" fill="none"/>
+                      <circle cx="50" cy="38" r="4" fill="#fff3b8"/>`,
+                upright: {
+                    overview: "วันแห่งการตื่นรู้ การได้รับโอกาสครั้งที่สอง และการตัดสินใจครั้งสำคัญที่เปลี่ยนชีวิต คุณจะมองเห็นเป้าหมายที่แท้จริงและพร้อมก้าวสู่บทใหม่ของชีวิต",
+                    work: "ได้รับข่าวดีหรือผลลัพธ์จากความพยายามที่ผ่านมา มีโอกาสได้เลื่อนขั้น เปลี่ยนงาน หรือได้รับข้อเสนอที่ตรงกับศักยภาพของคุณ",
+                    finance: "การเงินฟื้นตัว ได้รับเงินที่รอคอย หรือผลตอบแทนจากการลงทุนที่ผ่านมา",
+                    love: "ความสัมพันธ์ได้รับการยกระดับหรือเคลียร์ใจกันอย่างลึกซึ้ง คนรักเก่าอาจติดต่อกลับมา หรือคุณได้เริ่มต้นรักครั้งใหม่ด้วยความเข้าใจชีวิตมากขึ้น",
+                    advice: "ปลดปล่อยอดีต ให้อภัยตัวเอง และตอบรับเสียงเรียกสู่ชีวิตบทใหม่ที่ดียิ่งกว่า"
+                },
+                reversed: {
+                    overview: "ความลังเลสงสัยในตัวเอง การจมอยู่กับความผิดพลาดในอดีต หรือการเพิกเฉยต่อโอกาสสำคัญที่เข้ามา",
+                    work: "ตัดสินใจช้าจนอาจพลาดโอกาสดีๆ อย่ากลัวคำวิจารณ์จนไม่กล้าลงมือทำ",
+                    finance: "ทบทวนบทเรียนทางการเงินที่ผ่านมา อย่าทำผิดซ้ำในจุดเดิม",
+                    love: "ไม่กล้าตัดสินใจเรื่องความสัมพันธ์ หรือยังยึดติดกับความผิดพลาดเก่าๆ ของอีกฝ่าย",
+                    advice: "เรียนรู้จากอดีตแล้ววางมันลง ปัจจุบันคือเวลาที่คุณจะได้เริ่มต้นใหม่"
+                }
+            },
+            {
+                id: 21,
+                numeral: "XXI",
+                en: "The World",
+                th: "เดอะ เวิลด์ (ความสำเร็จสมบูรณ์และโลกใบใหม่)",
+                element: "ธาตุดิน • ดาวเสาร์",
+                svg: `<ellipse cx="50" cy="50" rx="18" ry="26" stroke="#f5d061" stroke-width="2" fill="none"/>
+                      <circle cx="50" cy="50" r="8" stroke="#fff3b8" stroke-width="1.5" fill="none"/>
+                      <circle cx="28" cy="26" r="2.5" fill="#f5d061"/><circle cx="72" cy="26" r="2.5" fill="#f5d061"/>
+                      <circle cx="28" cy="74" r="2.5" fill="#f5d061"/><circle cx="72" cy="74" r="2.5" fill="#f5d061"/>`,
+                upright: {
+                    overview: "ความสำเร็จที่สมบูรณ์แบบ! ภารกิจสำคัญกำลังเดินทางมาถึงเส้นชัยอย่างงดงาม คุณได้เรียนรู้ เติบโต และพร้อมที่จะก้าวเข้าสู่โลกใบใหม่ที่กว้างใหญ่กว่าเดิม",
+                    work: "โปรเจกต์สำเร็จลุล่วงอย่างสมบูรณ์ ได้รับการยอมรับในระดับกว้าง มีเกณฑ์ได้ร่วมงานกับต่างประเทศหรือขยายขอบเขตความสำเร็จ",
+                    finance: "การเงินมั่งคั่ง สมบูรณ์พูนสุข บรรลุเป้าหมายทางการเงินที่ตั้งใจไว้",
+                    love: "ความรักสมบูรณ์แบบและลงตัว คนมีคู่เข้าใจกันอย่างลึกซึ้งและพร้อมสร้างอนาคตร่วมกัน ส่วนคนโสดมีเกณฑ์พบรักทางไกลหรือเจอคนที่เติมเต็มชีวิต",
+                    advice: "เฉลิมฉลองให้กับความสำเร็จของคุณ โลกทั้งใบกำลังเปิดกว้างต้อนรับก้าวต่อไป"
+                },
+                reversed: {
+                    overview: "ภารกิจใกล้จะสำเร็จแล้ว แต่ยังขาดอีกเพียงก้าวเดียวหรือรายละเอียดเล็กๆ น้อยๆ ที่ต้องเก็บงานให้เรียบร้อย",
+                    work: "งานใกล้ปิดจ็อบแต่ยังติดขัดในขั้นตอนสุดท้าย อย่าเพิ่งรีบปล่อยวางจนกว่าจะเสร็จสมบูรณ์",
+                    finance: "เป้าหมายทางการเงินใกล้เป็นจริงแล้ว ขอให้อดทนและรักษาวินัยอีกนิด",
+                    love: "ความสัมพันธ์ยังขาดความสมบูรณ์ในบางจุด ควรเปิดใจพูดคุยเพื่อเติมเต็มส่วนที่ขาดหาย",
+                    advice: "เก็บรายละเอียดในก้าวสุดท้ายให้เรียบร้อย แล้วความสำเร็จที่สมบูรณ์จะเป็นของคุณ"
+                }
+            }
+        ];
+
+        /**
+         * ============================================================================
+         * 2. APPLICATION STATE & CONFIGURATION
+         * ============================================================================
+         */
+        let state = {
+            mode: 1, // 1 or 3
+            spreadType: 'time', // 'time' (อดีต-ปัจจุบัน-อนาคต) or 'life' (การงาน-การเงิน-ความรัก)
+            shuffledDeck: [],
+            selectedCards: [], // Array of { card, isReversed, deckIndex, revealed }
+        };
+
+        const SPREAD_LABELS = {
+            1: ["ไพ่ประจำวันของคุณ"],
+            time: ["ใบที่ 1 • อดีต (รากฐานที่ผ่านมา)", "ใบที่ 2 • ปัจจุบัน (สถานการณ์ตอนนี้)", "ใบที่ 3 • อนาคต (แนวโน้มที่จะเกิดขึ้น)"],
+            life: ["ใบที่ 1 • ด้านการงาน", "ใบที่ 2 • ด้านการเงิน", "ใบที่ 3 • ด้านความรัก"]
+        };
+
+        /**
+         * ============================================================================
+         * 3. CORE FUNCTIONS & INTERACTION LOGIC
+         * ============================================================================
+         */
+        function setSpreadType(type) {
+            state.spreadType = type;
+            const btnTime = document.getElementById('spread-type-time');
+            const btnLife = document.getElementById('spread-type-life');
+            
+            if (type === 'time') {
+                btnTime.className = "px-3 py-1.5 rounded-md bg-mystic-gold text-mystic-950 font-semibold transition-all";
+                btnLife.className = "px-3 py-1.5 rounded-md text-purple-200 hover:text-white transition-all";
+            } else {
+                btnLife.className = "px-3 py-1.5 rounded-md bg-mystic-gold text-mystic-950 font-semibold transition-all";
+                btnTime.className = "px-3 py-1.5 rounded-md text-purple-200 hover:text-white transition-all";
+            }
+        }
+
+        // Fisher-Yates Shuffle + Random Upright/Reversed State
+        function shuffleDeck() {
+            const deckCopy = [...TAROT_CARDS];
+            for (let i = deckCopy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deckCopy[i], deckCopy[j]] = [deckCopy[j], deckCopy[i]];
+            }
+            return deckCopy.map(card => ({
+                card,
+                isReversed: Math.random() < 0.35 // 35% chance for Reversed card
+            }));
+        }
+
+        function startReading(mode) {
+            state.mode = mode;
+            state.shuffledDeck = shuffleDeck();
+            state.selectedCards = [];
+
+            // Update UI text
+            document.getElementById('deck-instruction').textContent = `กรุณาเลือกไพ่ ${mode} ใบ ที่ดึงดูดใจคุณมากที่สุด`;
+            document.getElementById('selected-count').textContent = '0';
+            document.getElementById('target-count').textContent = mode;
+
+            renderSelectedSlots();
+            renderDeckGrid();
+
+            // Switch Views
+            document.getElementById('view-home').classList.add('hidden');
+            document.getElementById('view-result').classList.add('hidden');
+            document.getElementById('view-deck').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetToHome() {
+            document.getElementById('view-deck').classList.add('hidden');
+            document.getElementById('view-result').classList.add('hidden');
+            document.getElementById('view-home').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderSelectedSlots() {
+            const container = document.getElementById('selected-slots');
+            container.innerHTML = '';
+            const labels = state.mode === 1 ? SPREAD_LABELS[1] : SPREAD_LABELS[state.spreadType];
+
+            for (let i = 0; i < state.mode; i++) {
+                const selected = state.selectedCards[i];
+                const slot = document.createElement('div');
+                slot.className = "flex flex-col items-center";
+                
+                if (selected) {
+                    slot.innerHTML = `
+                        <div class="w-16 h-24 sm:w-20 sm:h-32 rounded-lg tarot-card-back shadow-[0_0_20px_rgba(245,208,97,0.6)] flex items-center justify-center transform scale-105 transition-all">
+                            <span class="text-mystic-gold text-lg">✦</span>
+                        </div>
+                        <span class="mt-2 text-[11px] sm:text-xs text-mystic-gold font-medium text-center max-w-[110px]">${labels[i].split('•')[1] || labels[i]}</span>
+                    `;
+                } else {
+                    slot.innerHTML = `
+                        <div class="w-16 h-24 sm:w-20 sm:h-32 rounded-lg border-2 border-dashed border-mystic-gold/30 bg-mystic-900/40 flex items-center justify-center text-mystic-gold/40 text-xs">
+                            ${i + 1}
+                        </div>
+                        <span class="mt-2 text-[11px] sm:text-xs text-purple-300/60 text-center max-w-[110px]">${labels[i].split('•')[1] || labels[i]}</span>
+                    `;
+                }
+                container.appendChild(slot);
+            }
+        }
+
+        function renderDeckGrid() {
+            const grid = document.getElementById('deck-grid');
+            grid.innerHTML = '';
+
+            state.shuffledDeck.forEach((item, index) => {
+                const cardBtn = document.createElement('button');
+                cardBtn.id = `deck-card-${index}`;
+                cardBtn.className = "deck-card aspect-[2/3] w-full rounded-lg tarot-card-back flex flex-col items-center justify-center cursor-pointer focus:outline-none";
+                cardBtn.setAttribute('aria-label', `ไพ่ใบที่ ${index + 1}`);
+                cardBtn.innerHTML = `
+                    <div class="w-6 h-6 sm:w-8 sm:h-8 rounded-full border border-mystic-gold/40 flex items-center justify-center text-mystic-gold/80 text-xs sm:text-sm">
+                        ✦
+                    </div>
+                `;
+                cardBtn.onclick = () => selectDeckCard(index);
+                grid.appendChild(cardBtn);
+            });
+        }
+
+        function selectDeckCard(index) {
+            if (state.selectedCards.length >= state.mode) return;
+            if (state.selectedCards.some(c => c.deckIndex === index)) return;
+
+            const chosen = state.shuffledDeck[index];
+            state.selectedCards.push({
+                ...chosen,
+                deckIndex: index,
+                revealed: false
+            });
+
+            // Visual feedback on deck card
+            const cardEl = document.getElementById(`deck-card-${index}`);
+            if (cardEl) cardEl.classList.add('selected');
+
+            document.getElementById('selected-count').textContent = state.selectedCards.length;
+            renderSelectedSlots();
+
+            // Automatically proceed when target count reached
+            if (state.selectedCards.length === state.mode) {
+                setTimeout(() => {
+                    proceedToReveal();
+                }, 650);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 4. REVEAL & INTERPRETATION RENDERING
+         * ============================================================================
+         */
+        function proceedToReveal() {
+            document.getElementById('view-deck').classList.add('hidden');
+            document.getElementById('view-result').classList.remove('hidden');
+            document.getElementById('btn-reveal-all').classList.remove('hidden');
+            document.getElementById('btn-copy').classList.add('hidden');
+            document.getElementById('reveal-hint').classList.remove('hidden');
+            document.getElementById('reading-details').innerHTML = '';
+
+            const display = document.getElementById('cards-display');
+            display.innerHTML = '';
+            
+            // Adjust grid columns if 1 card vs 3 cards
+            if (state.mode === 1) {
+                display.className = "w-full max-w-md flex justify-center mb-10";
+            } else {
+                display.className = "w-full max-w-5xl grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 justify-items-center mb-10";
+            }
+
+            const labels = state.mode === 1 ? SPREAD_LABELS[1] : SPREAD_LABELS[state.spreadType];
+
+            state.selectedCards.forEach((item, idx) => {
+                const wrapper = document.createElement('div');
+                wrapper.className = "flex flex-col items-center w-full max-w-[260px]";
+
+                const positionLabel = document.createElement('div');
+                positionLabel.className = "mb-3 px-4 py-1 rounded-full bg-mystic-800/90 border border-mystic-gold/40 text-mystic-goldLight text-xs sm:text-sm font-medium text-center";
+                positionLabel.textContent = labels[idx];
+
+                const cardContainer = document.createElement('div');
+                cardContainer.id = `flip-card-${idx}`;
+                cardContainer.className = "flip-card perspective-1000 w-60 h-96 cursor-pointer group";
+                cardContainer.onclick = () => flipSingleCard(idx);
+
+                const rotateClass = item.isReversed ? "rotate-180" : "";
+                const statusBadge = item.isReversed 
+                    ? `<span class="px-2.5 py-0.5 rounded-full bg-rose-950/90 border border-rose-400/50 text-rose-200 text-[11px] font-medium">ไพ่กลับหัว (Reversed)</span>`
+                    : `<span class="px-2.5 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-400/50 text-emerald-200 text-[11px] font-medium">ไพ่ตั้งตรง (Upright)</span>`;
+
+                cardContainer.innerHTML = `
+                    <div class="flip-card-inner">
+                        <!-- CARD BACK -->
+                        <div class="flip-card-back tarot-card-back flex flex-col items-center justify-center p-6 group-hover:shadow-[0_0_30px_rgba(245,208,97,0.6)] transition-shadow">
+                            <div class="w-24 h-24 rounded-full border border-mystic-gold/50 flex items-center justify-center mb-4 animate-pulse-glow">
+                                <span class="text-mystic-gold text-3xl">✦</span>
+                            </div>
+                            <span class="font-serif text-mystic-gold tracking-widest text-xs uppercase">Tap to Reveal</span>
+                            <span class="text-purple-200/70 text-xs mt-1">แตะเพื่อเปิดไพ่</span>
+                        </div>
+
+                        <!-- CARD FRONT -->
+                        <div class="flip-card-front p-4 flex flex-col justify-between items-center text-center relative overflow-hidden">
+                            <!-- Inner Gold Frame -->
+                            <div class="absolute inset-2 border border-mystic-gold/40 rounded-lg pointer-events-none"></div>
+                            
+                            <!-- Top Roman Numeral -->
+                            <div class="w-full flex justify-between items-center px-2 pt-1 z-10">
+                                <span class="text-mystic-gold/60 text-xs">✦</span>
+                                <span class="font-serif font-bold text-mystic-gold text-base tracking-widest">${item.card.numeral}</span>
+                                <span class="text-mystic-gold/60 text-xs">✦</span>
+                            </div>
+
+                            <!-- SVG Illustration (Rotates 180deg if Reversed) -->
+                            <div class="w-36 h-36 my-1 rounded-full bg-mystic-950/80 border border-mystic-gold/30 flex items-center justify-center shadow-inner z-10 ${rotateClass}">
+                                <svg viewBox="0 0 100 100" class="w-28 h-28">
+                                    ${item.card.svg}
+                                </svg>
+                            </div>
+
+                            <!-- Card Names & Orientation -->
+                            <div class="z-10 pb-2 w-full px-1">
+                                <div class="mb-1.5">${statusBadge}</div>
+                                <h3 class="font-serif font-bold text-lg text-gold-gradient leading-tight">${item.card.en}</h3>
+                                <p class="text-xs text-purple-200 font-medium mt-0.5 line-clamp-1">${item.card.th}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                wrapper.appendChild(positionLabel);
+                wrapper.appendChild(cardContainer);
+                display.appendChild(wrapper);
+            });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function flipSingleCard(idx) {
+            const item = state.selectedCards[idx];
+            if (item.revealed) return;
+
+            item.revealed = true;
+            const cardEl = document.getElementById(`flip-card-${idx}`);
+            if (cardEl) cardEl.classList.add('flipped');
+
+            renderReadingDetails();
+
+            // Check if all cards are revealed
+            if (state.selectedCards.every(c => c.revealed)) {
+                document.getElementById('btn-reveal-all').classList.add('hidden');
+                document.getElementById('reveal-hint').classList.add('hidden');
+                document.getElementById('btn-copy').classList.remove('hidden');
+            }
+        }
+
+        function revealAllCards() {
+            state.selectedCards.forEach((_, idx) => {
+                setTimeout(() => {
+                    flipSingleCard(idx);
+                }, idx * 250);
+            });
+        }
+
+        function renderReadingDetails() {
+            const container = document.getElementById('reading-details');
+            container.innerHTML = '';
+            const labels = state.mode === 1 ? SPREAD_LABELS[1] : SPREAD_LABELS[state.spreadType];
+
+            state.selectedCards.forEach((item, idx) => {
+                if (!item.revealed) return;
+
+                const data = item.isReversed ? item.card.reversed : item.card.upright;
+                const statusText = item.isReversed ? "ไพ่กลับหัว (Reversed)" : "ไพ่ตั้งตรง (Upright)";
+                const statusColor = item.isReversed ? "text-rose-300 bg-rose-950/60 border-rose-500/40" : "text-emerald-300 bg-emerald-950/60 border-emerald-500/40";
+
+                const cardBox = document.createElement('div');
+                cardBox.className = "bg-mystic-900/85 backdrop-blur-md rounded-2xl p-6 sm:p-8 gold-border transition-all duration-500 animate-fadeIn";
+                
+                cardBox.innerHTML = `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-mystic-gold/25">
+                        <div>
+                            <span class="text-xs font-semibold uppercase tracking-wider text-mystic-gold block mb-1">${labels[idx]}</span>
+                            <h3 class="text-xl sm:text-2xl font-bold text-white">
+                                <span class="font-serif text-gold-gradient">${item.card.numeral}. ${item.card.en}</span> — ${item.card.th}
+                            </h3>
+                            <span class="text-xs text-purple-300/70">${item.card.element}</span>
+                        </div>
+                        <div class="self-start sm:self-center">
+                            <span class="px-3 py-1 rounded-full text-xs font-semibold border ${statusColor}">
+                                ${statusText}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- General Overview -->
+                    <div class="mb-6">
+                        <h4 class="text-sm font-semibold text-mystic-goldLight mb-2 flex items-center gap-2">
+                            <span>🔮</span> คำทำนายภาพรวมประจำวัน
+                        </h4>
+                        <p class="text-purple-100/90 text-sm sm:text-base leading-relaxed font-light">
+                            ${data.overview}
+                        </p>
+                    </div>
+
+                    <!-- 3 Pillars Grid: Work, Finance, Love -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                        <div class="p-4 rounded-xl bg-mystic-950/60 border border-purple-500/20">
+                            <h5 class="text-sm font-semibold text-amber-300 mb-1.5 flex items-center gap-1.5">
+                                <span>💼</span> การงาน
+                            </h5>
+                            <p class="text-xs sm:text-sm text-purple-200/85 leading-relaxed font-light">${data.work}</p>
+                        </div>
+                        <div class="p-4 rounded-xl bg-mystic-950/60 border border-purple-500/20">
+                            <h5 class="text-sm font-semibold text-emerald-300 mb-1.5 flex items-center gap-1.5">
+                                <span>💰</span> การเงิน
+                            </h5>
+                            <p class="text-xs sm:text-sm text-purple-200/85 leading-relaxed font-light">${data.finance}</p>
+                        </div>
+                        <div class="p-4 rounded-xl bg-mystic-950/60 border border-purple-500/20">
+                            <h5 class="text-sm font-semibold text-pink-300 mb-1.5 flex items-center gap-1.5">
+                                <span>💖</span> ความรัก
+                            </h5>
+                            <p class="text-xs sm:text-sm text-purple-200/85 leading-relaxed font-light">${data.love}</p>
+                        </div>
+                    </div>
+
+                    <!-- Daily Advice Box -->
+                    <div class="p-4 rounded-xl bg-gradient-to-r from-mystic-800/90 to-mystic-900/90 border border-mystic-gold/40 flex items-start gap-3">
+                        <span class="text-xl mt-0.5">✨</span>
+                        <div>
+                            <h5 class="text-xs sm:text-sm font-bold text-mystic-gold mb-0.5">คำแนะนำ / เคล็ดลับเสริมดวงประจำวัน</h5>
+                            <p class="text-xs sm:text-sm text-mystic-goldLight/95 font-normal">${data.advice}</p>
+                        </div>
+                    </div>
+                `;
+
+                container.appendChild(cardBox);
+            });
+        }
+
+        /**
+         * ============================================================================
+         * 5. COPY TO CLIPBOARD (Using document.execCommand for iframe compatibility)
+         * ============================================================================
+         */
+        function copyReading() {
+            const labels = state.mode === 1 ? SPREAD_LABELS[1] : SPREAD_LABELS[state.spreadType];
+            const today = new Date().toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' });
+            
+            let shareText = `🔮 ผลดูดวงไพ่ทาโร่ประจำวัน (${today})\n`;
+            shareText += `━━━━━━━━━━━━━━━━━━━━\n`;
+
+            state.selectedCards.forEach((item, idx) => {
+                const data = item.isReversed ? item.card.reversed : item.card.upright;
+                const status = item.isReversed ? "ไพ่กลับหัว" : "ไพ่ตั้งตรง";
+                shareText += `\n📍 ${labels[idx]}\n`;
+                shareText += `🃏 ไพ่ที่ได้: ${item.card.en} - ${item.card.th} [${status}]\n`;
+                shareText += `✨ ภาพรวม: ${data.overview}\n`;
+                shareText += `💼 การงาน: ${data.work}\n`;
+                shareText += `💰 การเงิน: ${data.finance}\n`;
+                shareText += `💖 ความรัก: ${data.love}\n`;
+                shareText += `💡 คำแนะนำ: ${data.advice}\n`;
+            });
+
+            shareText += `\n━━━━━━━━━━━━━━━━━━━━\n✨ ดูดวงไพ่ทาโร่ประจำวัน | Celestial Daily Tarot`;
+
+            const textArea = document.createElement("textarea");
+            textArea.value = shareText;
+            textArea.style.position = "fixed";
+            textArea.style.left = "-9999px";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+
+            try {
+                document.execCommand('copy');
+                showToast("คัดลอกคำทำนายเรียบร้อยแล้ว พร้อมแชร์ให้เพื่อน!");
+            } catch (err) {
+                showToast("ไม่สามารถคัดลอกได้ กรุณาลองใหม่อีกครั้ง");
+            }
+
+            document.body.removeChild(textArea);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-4');
+            }, 3000);
+        }
+
+        /**
+         * ============================================================================
+         * 6. CELESTIAL STARFIELD CANVAS ANIMATION
+         * ============================================================================
+         */
+        function initStarfield() {
+            const canvas = document.getElementById('starfield');
+            const ctx = canvas.getContext('2d');
+            let stars = [];
+            const numStars = 120;
+
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                createStars();
+            }
+
+            function createStars() {
+                stars = [];
+                for (let i = 0; i < numStars; i++) {
+                    stars.push({
+                        x: Math.random() * canvas.width,
+                        y: Math.random() * canvas.height,
+                        radius: Math.random() * 1.6 + 0.3,
+                        alpha: Math.random(),
+                        speed: Math.random() * 0.015 + 0.005,
+                        isGold: Math.random() > 0.7
+                    });
+                }
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                stars.forEach(star => {
+                    star.alpha += star.speed;
+                    if (star.alpha > 1 || star.alpha < 0.1) {
+                        star.speed = -star.speed;
+                    }
+
+                    ctx.beginPath();
+                    ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = star.isGold 
+                        ? `rgba(245, 208, 97, ${Math.abs(star.alpha)})` 
+                        : `rgba(255, 255, 255, ${Math.abs(star.alpha) * 0.8})`;
+                    ctx.fill();
+                });
+
+                requestAnimationFrame(animate);
+            }
+
+            window.addEventListener('resize', resize);
+            resize();
+            animate();
+        }
+
+        window.onload = function() {
+            initStarfield();
+        };
+    </script>
+</body>
+</html>
